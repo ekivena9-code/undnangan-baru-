@@ -26,6 +26,22 @@
   display: block;
 }
 
+/* Halaman klon WordPress memuat CSS tema Hello Elementor yang membatasi setiap
+   .site-header/.site-footer ke 1140px dengan margin otomatis, sehingga menyisakan
+   strip krem di kiri-kanan. Chrome bersama kita harus tetap full-bleed. */
+.bydreamy-site header.site-header,
+.bydreamy-site footer.site-footer {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+/* Tema juga menyisipkan padding 16px kiri-kanan di .site-header; hilangkan
+   agar tinggi header tidak membengkak. */
+.bydreamy-site header.site-header {
+  padding: 0;
+}
+
 .site-container {
   width: min(1280px, calc(100% - 80px));
   margin: 0 auto;
@@ -152,13 +168,13 @@
 }
 
 .site-header--home .site-header__inner {
-  min-height: 90px;
+  min-height: 64px;
 }
 
 .site-header--home .site-wordmark {
   color: #fff;
   font-family: 'belgiano-serif', serif;
-  font-size: 42px;
+  font-size: 32px;
   font-weight: 400;
   line-height: 1;
 }

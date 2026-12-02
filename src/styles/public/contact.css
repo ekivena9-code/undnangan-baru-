@@ -1,70 +1,236 @@
-/* Contact page (cloned Elementor 153033) - align details to home design language */
-.elementor-153033 {
-  --contact-ink: #23211b;
-  --contact-accent: #f94c43;
+/* -------------------------------------------------------------------- contact */
+.contact {
+  color: #23211b;
+  background: #fffbf6;
   font-family: 'Poppins', sans-serif;
 }
 
-.elementor-153033 .elementor-widget-text-editor,
-.elementor-153033 .elementor-widget-heading .elementor-heading-title,
-.elementor-153033 .elementor-field-group .elementor-field-textual,
-.elementor-153033 .elementor-field-group > label,
-.elementor-153033 .elementor-button,
-.elementor-153033 .e-n-accordion-item-title-text {
+.contact .site-eyebrow {
+  color: #23211b;
   font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
 }
 
-.elementor-153033 .elementor-element.elementor-element-0b57a4a .elementor-heading-title {
+.contact-hero {
+  padding: 100px 0 90px;
+}
+
+.contact-hero__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.contact-hero h1 {
+  margin: 0 0 20px;
+  color: #23211b;
   font-family: 'belgiano-serif', serif;
+  font-size: clamp(38px, 4.6vw, 58px);
   font-weight: 400;
+  letter-spacing: 1px;
+  line-height: 1.08;
 }
 
-.elementor-153033 .elementor-element.elementor-element-46aa3db .elementor-heading-title {
+.contact-hero h1 em {
   font-family: 'Cormorant Infant', serif;
   font-style: italic;
   font-weight: 500;
 }
 
-.elementor-153033 .elementor-field-group .elementor-field-textual,
-.elementor-153033 .elementor-field-group .elementor-select-wrapper select,
-.elementor-153033 input.elementor-field,
-.elementor-153033 textarea.elementor-field {
-  border-radius: 0;
+.contact-hero__lead {
+  max-width: 560px;
+  margin: 0 0 30px;
+  color: #23211b;
+  font-family: 'Poppins', sans-serif;
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+.contact-btn-pill.site-btn {
+  padding: 12px 24px;
+  border-radius: 100px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 14.5px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.contact-btn-pill.site-btn--dark {
+  border-color: #23211b;
+  background: #23211b;
+  color: #fff;
+}
+
+.contact-btn-pill.site-btn--dark:hover {
+  background: #f94c43;
+  border-color: #f94c43;
+  color: #fff;
+}
+
+.contact-info {
+  padding: 72px 0;
+}
+
+.contact-info__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.contact-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 30px 26px;
+  border: 1px solid rgba(35, 33, 27, 0.12);
+  background: #fff;
+  color: #23211b;
+  transition: border-color 0.25s ease, transform 0.25s ease;
+}
+
+a.contact-card:hover {
+  border-color: #23211b;
+  transform: translateY(-3px);
+}
+
+.contact-card svg {
+  color: #f94c43;
+}
+
+.contact-card h3 {
+  margin: 10px 0 0;
+  color: #23211b;
+  font-family: 'Cormorant Infant', serif;
+  font-size: 26px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.contact-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #23211b;
   font-family: 'Poppins', sans-serif;
   font-size: 15px;
+  line-height: 1.6;
 }
 
-.elementor-153033 .elementor-button,
-.elementor-153033 button.elementor-button,
-.elementor-153033 .elementor-button-link {
-  border-radius: 999px !important;
-  font-family: 'Poppins', sans-serif !important;
-  font-weight: 500 !important;
-  letter-spacing: 0.02em !important;
-  text-transform: none !important;
+.contact-card span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  color: #8a8076;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12px;
 }
 
-.elementor-153033 .elementor-element.elementor-element-276bb1d .elementor-button,
-.elementor-153033 .elementor-element.elementor-element-684923b .elementor-button,
-.elementor-153033 .elementor-element.elementor-element-a10c434 .elementor-button {
-  border-radius: 999px !important;
+.contact-hours {
+  padding: 84px 0 96px;
+  background: #23211b;
+  color: #fff;
 }
 
-.elementor-153033 .elementor-form .elementor-button[type='submit'],
-.elementor-153033 form .elementor-button[type='submit'] {
-  background-color: #23211b !important;
-  border-radius: 999px !important;
-  color: #fff !important;
+.contact-hours .site-eyebrow {
+  color: rgba(255, 255, 255, 0.62);
 }
 
-.elementor-153033 .elementor-form .elementor-button[type='submit']:hover {
-  background-color: #f94c43 !important;
+.contact-hours__inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  align-items: start;
 }
 
-.elementor-153033 .elementor-form .elementor-button[type='submit']:hover {
-  background-color: var(--contact-accent);
+.contact-hours h2 {
+  margin: 0;
+  color: #fff;
+  font-family: 'belgiano-serif', serif;
+  font-size: clamp(30px, 3.4vw, 40px);
+  font-weight: 400;
+  letter-spacing: 1px;
+  line-height: 1.15;
 }
 
-.elementor-153033 .e-n-accordion-item-title-text {
-  font-size: 16px;
+.contact-hours ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-hours li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.contact-hours li:last-child {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.contact-hours li span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: rgba(255, 255, 255, 0.82);
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+}
+
+.contact-hours li span svg {
+  color: #f94c43;
+}
+
+.contact-hours li strong {
+  color: #fff;
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+@media (max-width: 1100px) {
+  .contact-info__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .contact-hero {
+    padding: 76px 0 62px;
+  }
+
+  .contact-hours__inner {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+
+@media (max-width: 560px) {
+  .contact-info {
+    padding: 56px 0;
+  }
+
+  .contact-info__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-hours {
+    padding: 64px 0 72px;
+  }
+
+  .contact-hours li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
 }

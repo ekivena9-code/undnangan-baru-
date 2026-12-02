@@ -6,10 +6,8 @@ import { WhySection } from './home/WhySection';
 import { CatalogSection } from './home/CatalogSection';
 import { ProductSection } from './home/ProductSection';
 import { TestimonialsSection } from './home/TestimonialsSection';
-import { HowItWorksSection } from './home/HowItWorksSection';
 import { FaqSection } from './home/FaqSection';
 import { HiddenSection } from './home/HiddenSection';
-import { FooterSection } from './home/FooterSection';
 
 export function HomeMarkup({ rewrite }: { rewrite: (value: string) => string }) {
   return (
@@ -31,13 +29,9 @@ export function HomeMarkup({ rewrite }: { rewrite: (value: string) => string }) 
       {"\r\n\t\t"}
       <TestimonialsSection rewrite={rewrite} />
       {"\r\n\t\t"}
-      <HowItWorksSection rewrite={rewrite} />
-      {"\r\n\t\t"}
       <FaqSection rewrite={rewrite} />
       {"\r\n\t\t"}
       <HiddenSection rewrite={rewrite} />
-      {"\r\n\t\t"}
-      <FooterSection rewrite={rewrite} />
       {"\r\n\t\t\t\t"}
       </div>
       {"\r\n\t\t"}

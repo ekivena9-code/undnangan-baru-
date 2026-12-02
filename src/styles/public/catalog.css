@@ -632,16 +632,6 @@
   text-transform: uppercase;
 }
 
-.bydreamy-site:has(.catalog--home) .site-footer {
-  background: #23211b;
-}
-
-.bydreamy-site:has(.catalog--home) .site-footer .site-wordmark--light {
-  font-family: 'belgiano-serif', serif;
-  font-size: 54px;
-  font-weight: 400;
-}
-
 @media (max-width: 1100px) {
   .catalog-home-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -693,6 +683,60 @@
 
   .catalog-home-cta {
     padding: 70px 20px;
+  }
+}
+
+/* ---------------------------------------------- tab pricelist (INFO FITUR & ADD-ONS) */
+/* Carousel bawaan Elementor salah mengukur lebar slide saat tab ini tersembunyi:
+   tiap slide jadi 1280px di dalam kontainer 960px sehingga kartu paket terpotong
+   di kiri-kanan. Perilaku swiper dimatikan, paket ditata ulang sebagai grid. */
+.bydreamy-cloned #sp-catalog #e-n-tab-content-1262917636 .pricelist .swiper-wrapper {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  transform: none !important;
+  transition: none !important;
+}
+
+.bydreamy-cloned #sp-catalog #e-n-tab-content-1262917636 .pricelist .swiper-slide {
+  width: auto !important;
+  height: auto;
+  margin: 0 !important;
+}
+
+.bydreamy-cloned #sp-catalog #e-n-tab-content-1262917636 .pricelist .swiper-slide-duplicate,
+.bydreamy-cloned #sp-catalog #e-n-tab-content-1262917636 .pricelist .swiper-pagination,
+.bydreamy-cloned #sp-catalog #e-n-tab-content-1262917636 .pricelist .elementor-swiper-button {
+  display: none !important;
+}
+
+/* Samakan tinggi kartu antar paket dan lembutkan sudut kotak border. */
+.bydreamy-cloned #sp-catalog #e-n-tab-content-1262917636 .pricelist .swiper-slide > .elementor-element {
+  height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* Infografis pricelist dibentangkan penuh agar teksnya terbaca dan rata dengan grid paket. */
+.bydreamy-cloned #sp-catalog #e-n-tab-content-1262917636 .elementor-element-d7250e9 {
+  width: 100%;
+}
+
+.bydreamy-cloned #sp-catalog #e-n-tab-content-1262917636 .elementor-element-d7250e9 img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 1024px) {
+  .bydreamy-cloned #sp-catalog #e-n-tab-content-1262917636 .pricelist .swiper-wrapper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .bydreamy-cloned #sp-catalog #e-n-tab-content-1262917636 .pricelist .swiper-wrapper {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

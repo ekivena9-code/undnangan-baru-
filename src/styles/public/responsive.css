@@ -160,13 +160,8 @@
     border-bottom: 1px solid var(--brand-line);
   }
 
-  .about-manifesto ul {
-    grid-template-columns: 1fr;
-  }
-
   .about-portfolio__grid {
     grid-template-columns: repeat(2, 1fr);
-    grid-auto-rows: 200px;
   }
 
   .about-portfolio__head,
@@ -221,6 +216,5 @@
 
   .about-portfolio__grid {
     grid-template-columns: 1fr 1fr;
-    grid-auto-rows: 170px;
   }
 }

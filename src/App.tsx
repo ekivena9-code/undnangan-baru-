@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { ClonedPage } from './components/cloned/ClonedPage';
 import { SeoManager } from './components/SeoManager';
+import { SiteFooter } from './components/site/SiteFooter';
 import { SiteHeader } from './components/site/SiteHeader';
 import { CustomSiteLayout } from './layouts/CustomSiteLayout';
 import { CatalogPage } from './pages/CatalogPage';
@@ -22,7 +23,23 @@ import { canonicalPath, isAdminPath } from './utils/route';
 /**
  * Every cloned WordPress page is served on its original route so the design,
  * navigation and links inside the markup behave exactly like the live site.
+ * Header dan footer bersama untuk halaman ber-markah WordPress dipasang di luar
+ * markah itu, supaya reset gaya halaman React tidak menyeret isinya.
  */
+function SiteChrome({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <div className="bydreamy-site">
+        <SiteHeader />
+      </div>
+      {children}
+      <div className="bydreamy-site">
+        <SiteFooter />
+      </div>
+    </>
+  );
+}
+
 function CloneRoutes() {
   const db = useDatabase();
   const location = useLocation();
@@ -39,22 +56,33 @@ function CloneRoutes() {
     // Admin custom HTML still wins; otherwise the homepage is React-rendered.
     return (
       <div className="bydreamy-home-shell">
-        <div className="bydreamy-site">
-          <SiteHeader />
-        </div>
-        {page.contentHtml ? (
-          <ClonedPage key={page.id} pageId={page.id} />
-        ) : (
-          <HomePage key={page.id} page={page} />
-        )}
+        <SiteChrome>
+          {page.contentHtml ? (
+            <ClonedPage key={page.id} pageId={page.id} />
+          ) : (
+            <HomePage key={page.id} page={page} />
+          )}
+        </SiteChrome>
       </div>
     );
   }
   // These original WordPress pages are now React components; admin custom HTML
   // still takes precedence when present.
   if (!page.contentHtml) {
-    if (page.slug === 'digital-guestbook') return <DigitalGuestbookPage key={page.id} page={page} />;
-    if (page.slug === 'contact-us') return <ContactUsPage key={page.id} page={page} />;
+    if (page.slug === 'digital-guestbook') {
+      return (
+        <SiteChrome>
+          <DigitalGuestbookPage key={page.id} page={page} />
+        </SiteChrome>
+      );
+    }
+    if (page.slug === 'contact-us') {
+      return (
+        <SiteChrome>
+          <ContactUsPage />
+        </SiteChrome>
+      );
+    }
   }
   return <ClonedPage key={page.id} pageId={page.id} />;
 }

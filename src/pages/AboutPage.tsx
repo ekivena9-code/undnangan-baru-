@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Check, Heart, Sparkles, ShieldCheck, Users } from 'lucide-react';
+import { ArrowUpRight, Heart, Sparkles, ShieldCheck, Users } from 'lucide-react';
 import { useDatabase } from '../services/store';
 import { assetUrl } from '../utils/assetUrl';
 import { portfolioItems } from '../data/portfolio';
@@ -90,27 +90,6 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="about-manifesto">
-        <div className="site-container about-manifesto__inner">
-          <p className="site-eyebrow">Our Approach</p>
-          <h2>
-            Segala informasi dalam isi undangan disusun secara sistematis agar mudah terbaca — tanpa kehilangan
-            keindahan desainnya.
-          </h2>
-          <ul>
-            <li>
-              <Check size={16} /> Desain dikerjakan satu per satu, bukan hasil template generik.
-            </li>
-            <li>
-              <Check size={16} /> Tipografi, ornamen, dan animasi dipilih untuk karakter setiap seri.
-            </li>
-            <li>
-              <Check size={16} /> Konten undangan dapat diperbarui kapan saja lewat dashboard.
-            </li>
-          </ul>
-        </div>
-      </section>
-
       <section className="about-portfolio">
         <div className="site-container">
           <div className="about-portfolio__head">
@@ -123,8 +102,8 @@ export function AboutPage() {
             </Link>
           </div>
           <div className="about-portfolio__grid">
-            {portfolioItems.map((item, index) => (
-              <figure key={item.name} className={index % 5 === 0 ? 'is-tall' : undefined}>
+            {portfolioItems.slice(0, 4).map((item) => (
+              <figure key={item.name}>
                 <img src={item.image} alt={item.name} loading="lazy" />
                 <figcaption>{item.name}</figcaption>
               </figure>
@@ -133,7 +112,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="catalog-cta catalog-cta--light about-cta">
+      <section className="catalog-cta about-cta">
         <div className="site-container catalog-cta__inner">
           <p className="site-eyebrow">Mulai dari sini</p>
           <h2>Siap membuat undangan yang terasa personal?</h2>
