@@ -8,6 +8,7 @@ import { initPowerPack } from './powerpack';
 import { installCompatGlobals, runPageScripts } from './scripts';
 import { initTabs } from './tabs';
 import { applyPageState } from './state';
+import { applyGuestName } from './guest';
 import type { Cleanup, ClonedPageContext, ScrollCallback } from './types';
 
 export interface ActivateClonedPageOptions {
@@ -27,6 +28,7 @@ export function activateClonedPage({ page, root, navigate }: ActivateClonedPageO
   const context: ClonedPageContext = { page, root, navigate, cleanups, scrollCallbacks };
 
   applyPageState(context);
+  applyGuestName(context);
   disableDeadLinks(context);
   installCompatGlobals(context);
   runPageScripts(context);

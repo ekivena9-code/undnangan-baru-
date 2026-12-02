@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Eye, MessageSquareHeart, Save } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Eye, MessageSquareHeart, Save, Share2 } from 'lucide-react';
 import type { PageRecord } from '../../data/types';
 import { useAdminSession } from '../auth';
 import { usePageHtml } from '../../hooks/usePageHtml';
@@ -10,6 +10,7 @@ import { slugify } from '../../utils/format';
 import { INVITATION_PREFIX, invitationRoute, isInvitation } from '../../utils/invitations';
 import { resolveMediaRef } from '../../utils/mediaRef';
 import { Card, Field, StatusPill } from '../ui';
+import { InvitationShareModal } from './InvitationShareModal';
 import { parseSections } from './page-editor/parseSections';
 import { SectionsTab } from './page-editor/SectionsTab';
 import { usePageAssets } from './page-editor/usePageAssets';
@@ -43,6 +44,7 @@ export function InvitationEditorPage() {
   const [imageOverrides, setImageOverrides] = useState<Record<string, string>>({});
   const [linkOverrides, setLinkOverrides] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     if (!invitation) return;
@@ -144,6 +146,9 @@ export function InvitationEditorPage() {
           </div>
         </div>
         <div className="adm-editor-head__actions">
+          <button type="button" className="adm-btn adm-btn--ghost" onClick={() => setShareOpen(true)}>
+            <Share2 size={15} /> Bagikan
+          </button>
           <Link to={`/admin/preview/${invitation.id}`} className="adm-btn adm-btn--ghost">
             <Eye size={15} /> Pratinjau
           </Link>
@@ -255,6 +260,8 @@ export function InvitationEditorPage() {
           </Card>
         </aside>
       </div>
+
+      <InvitationShareModal open={shareOpen} onClose={() => setShareOpen(false)} page={invitation} />
     </div>
   );
 }
