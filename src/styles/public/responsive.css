@@ -49,6 +49,11 @@
     background: #fffbf6;
   }
 
+  .site-header--home .site-nav {
+    border-bottom: 0;
+    background: #23211b;
+  }
+
   .site-nav.is-open {
     display: flex;
   }
@@ -69,6 +74,14 @@
     margin-top: 14px;
     padding: 12px 22px !important;
     border-bottom: 0 !important;
+  }
+
+  .site-header--home .site-nav a {
+    border-bottom-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .site-header--home .site-nav__cta {
+    border: 1px solid rgba(255, 255, 255, 0.65) !important;
   }
 
   .site-menu-btn {

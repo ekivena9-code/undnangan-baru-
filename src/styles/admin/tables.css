@@ -352,8 +352,11 @@
   justify-content: flex-end;
 }
 
-.adm-actions a,
-.adm-actions button {
+/* Hanya tombol ikon (tanpa kelas .adm-btn) yang dipaksa 28x28. Tombol berlabel
+   memakai ukuran aslinya; kalau tidak, teksnya melebar keluar kotak dan
+   menimpa tombol sebelahnya. */
+.adm-actions a:not(.adm-btn),
+.adm-actions button:not(.adm-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -368,8 +371,8 @@
   transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
-.adm-actions a:hover,
-.adm-actions button:hover {
+.adm-actions a:not(.adm-btn):hover,
+.adm-actions button:not(.adm-btn):hover {
   border-color: var(--adm-ink);
   background: var(--adm-ink);
   color: #fff;
@@ -382,7 +385,7 @@
   outline-offset: 2px;
 }
 
-.adm-actions button:disabled {
+.adm-actions button:not(.adm-btn):disabled {
   opacity: 0.3;
   cursor: not-allowed;
 }

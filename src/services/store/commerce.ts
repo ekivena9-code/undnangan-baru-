@@ -121,7 +121,13 @@ export function updateOrder(id: string, patch: Partial<OrderRecord>) {
 }
 
 export function deleteOrder(id: string) {
-  setDatabase((db) => ({ ...db, orders: db.orders.filter((order) => order.id !== id) }));
+  setDatabase((db) => ({
+    ...db,
+    orders: db.orders.filter((order) => order.id !== id),
+    // Dicatat agar simpan snapshot hanya menghapus pesanan ini, bukan pesanan
+    // lain yang belum ada di store (mis. hasil checkout saat dashboard terbuka).
+    deletedOrderIds: Array.from(new Set([...(db.deletedOrderIds || []), id])),
+  }));
 }
 
 export function createCustomer(input: Partial<CustomerRecord>): CustomerRecord {

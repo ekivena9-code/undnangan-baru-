@@ -41,11 +41,17 @@
 }
 
 .site-announcement {
-  padding: 9px 20px;
-  background: var(--brand-wine);
-  color: #fff5ec;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 6px 20px;
+  background: #23211b;
+  color: #fff;
+  font-family: 'Poppins', sans-serif;
   font-size: 10px;
-  letter-spacing: 0.24em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-align: center;
   text-transform: uppercase;
 }
@@ -57,11 +63,6 @@
   border-bottom: 1px solid var(--brand-line);
   background: rgba(255, 251, 246, 0.92);
   backdrop-filter: blur(14px);
-}
-
-/* Homepage keeps its own sticky header, so the site nav scrolls away. */
-.bydreamy-home-shell .site-header {
-  position: relative;
 }
 
 .site-header__inner {
@@ -143,6 +144,61 @@
   cursor: pointer;
 }
 
+/* Home-style dark header for non-home custom pages */
+.site-header--home {
+  border-bottom: 0;
+  background: #23211b;
+  backdrop-filter: none;
+}
+
+.site-header--home .site-header__inner {
+  min-height: 90px;
+}
+
+.site-header--home .site-wordmark {
+  color: #fff;
+  font-family: 'belgiano-serif', serif;
+  font-size: 42px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.site-header--home .site-nav a {
+  color: #fff;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+.site-header--home .site-nav a:not(.site-nav__cta)::after {
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.site-header--home .site-nav__cta {
+  padding: 8px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 100px;
+  color: #fff;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.site-header--home .site-nav__cta:hover {
+  background: #fff;
+  color: #23211b;
+}
+
+.site-header--home .site-menu-btn {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+/* Homepage markup brings its own WP header; the shared site header replaces it. */
+.bydreamy-home-shell .sp-bydreamy-header {
+  display: none;
+}
+
 /* ------------------------------------------------------------------ footer */
 .site-footer {
   padding: 78px 0 26px;
@@ -156,6 +212,14 @@
   gap: 48px;
   padding-bottom: 58px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.site-footer .site-wordmark--light {
+  color: #fff;
+  font-family: 'belgiano-serif', serif;
+  font-size: 54px;
+  font-weight: 400;
+  line-height: 1;
 }
 
 .site-footer__brand p {

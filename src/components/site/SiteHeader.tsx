@@ -15,10 +15,8 @@ export function SiteHeader() {
 
   return (
     <>
-      {db.settings.announcementEnabled && db.settings.announcement && (
-        <div className="site-announcement">{db.settings.announcement}</div>
-      )}
-      <header className="site-header">
+      {db.settings.announcement && <div className="site-announcement">{db.settings.announcement}</div>}
+      <header className="site-header site-header--home">
         <div className="site-container site-header__inner">
           <Link to="/" className="site-wordmark" aria-label="bydreamy home">
             bydreamy

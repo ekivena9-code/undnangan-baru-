@@ -234,6 +234,29 @@ function showSuccess(root: HTMLElement, openMessage: OpenMessage, name: string) 
 
 export function initInvitation({ page, root, cleanups }: ClonedPageContext, openMessage: OpenMessage) {
   const coverButton = root.querySelector<HTMLElement>('#tombol-buka');
+  const audio = root.querySelector<HTMLAudioElement>('audio#song, audio');
+  let invitationOpened = false;
+
+  // Skrip bawaan template menyalakan musik saat DOM ready atau saat tab aktif
+  // kembali. Tahan sampai sampul dibuka agar undangan tidak bersuara sendiri.
+  if (audio && coverButton) {
+    audio.pause();
+    (window as unknown as { settingAutoplay?: boolean }).settingAutoplay = false;
+    const blockEarlyPlay = () => {
+      if (!invitationOpened) audio.pause();
+    };
+    audio.addEventListener('play', blockEarlyPlay);
+    cleanups.push(() => audio.removeEventListener('play', blockEarlyPlay));
+
+    // Handler inline template ikut memutar audio pada klik yang sama, jadi
+    // tandai sampul sudah dibuka sejak fase capture.
+    const markOpened = () => {
+      invitationOpened = true;
+    };
+    coverButton.addEventListener('click', markOpened, true);
+    cleanups.push(() => coverButton.removeEventListener('click', markOpened, true));
+  }
+
   const openCover = (event: Event) => {
     event.preventDefault();
     const header = root.querySelector<HTMLElement>('#header');
@@ -247,7 +270,6 @@ export function initInvitation({ page, root, cleanups }: ClonedPageContext, open
     document.body.style.overflowY = 'unset';
     document.body.style.overflow = '';
     window.onscroll = null;
-    const audio = root.querySelector<HTMLAudioElement>('audio#song, audio');
     audio?.play().catch(() => undefined);
   };
 
@@ -258,7 +280,11 @@ export function initInvitation({ page, root, cleanups }: ClonedPageContext, open
 
   // Music control fallback (the original script normally handles this).
   const audioButton = root.querySelector<HTMLElement>('#btn-audio');
-  if (audioButton) {
+  // Widget audio bawaan template (mis. #audio-container) sudah punya handler
+  // play/pause sendiri. Handler itu ada di dalam #btn-audio, jadi klik ikon
+  // menggelembung ke #btn-audio juga; kalau kita ikut toggle di sini, satu klik
+  // pause lalu langsung play lagi sehingga kontrol suara terasa mati.
+  if (audioButton && !audioButton.querySelector('#audio-container')) {
     const toggleAudio = () => {
       const audio = root.querySelector<HTMLAudioElement>('audio#song, audio');
       if (!audio) return;

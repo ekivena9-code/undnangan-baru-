@@ -6,6 +6,7 @@ export interface SectionHeading {
   tag: string;
   text: string;
   label?: string;
+  group?: { id: string; label: string };
 }
 
 export interface SectionLink {
@@ -20,6 +21,11 @@ export interface SectionLink {
   href: string;
 }
 
+export interface SectionCountdown {
+  id: string;
+  timestamp: number;
+}
+
 export interface SectionInfo {
   id: string;
   label: string;
@@ -28,6 +34,7 @@ export interface SectionInfo {
   media: PageImageGroup[];
   /** Tombol tautan yang bisa diganti URL-nya dari form edit. */
   links: SectionLink[];
+  countdowns: SectionCountdown[];
 }
 
 export interface PageDraft {

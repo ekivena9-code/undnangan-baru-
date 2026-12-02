@@ -143,4 +143,10 @@ export interface Database {
   deletedPageIds?: number[];
   /** Seed media removed from the dashboard, so they stay deleted after reload. */
   deletedMediaIds?: number[];
+  /**
+   * Pesanan yang sengaja dihapus admin. Simpan snapshot tidak menghapus pesanan
+   * di luar daftar ini, supaya pesanan hasil checkout yang dibuat setelah
+   * dashboard terbuka tidak ikut terhapus.
+   */
+  deletedOrderIds?: string[];
 }

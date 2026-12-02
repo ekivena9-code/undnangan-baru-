@@ -4,6 +4,7 @@ import type { AdminSession } from './auth';
 import { getSession, SessionContext, subscribeAuth } from './auth';
 import { hydrateAdminData, hydrateFromSupabase } from '../services/store/persistence';
 import { setSnapshotSyncEnabled } from '../services/store';
+import { passwordRecoveryRedirect } from '../services/supabase';
 import { AdminLayout } from './AdminLayout';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -85,7 +86,9 @@ export function AdminApp() {
   }
 
   if (location.pathname === '/admin/activate') {
-    return session ? <Navigate to="/admin" replace /> : <ActivateAccountPage />;
+    // Tautan recovery sudah membuat sesi editor, jadi jangan langsung dialihkan:
+    // pengantin tetap perlu membuat password terlebih dahulu.
+    return session && !passwordRecoveryRedirect ? <Navigate to="/admin" replace /> : <ActivateAccountPage />;
   }
 
   if (!session) {

@@ -1,6 +1,8 @@
 import { decodeHtmlEntities } from '../../utils/html';
 import type { ClonedPageContext } from './types';
 
+const COUNTDOWN_PREFIX = 'countdown::';
+
 function textTarget(root: HTMLElement, key: string): HTMLElement | null {
   const separator = key.indexOf('::path:');
   const widgetId = separator < 0 ? key : key.slice(0, separator);
@@ -157,6 +159,24 @@ export function applyPageState({ page, root, cleanups }: ClonedPageContext) {
       });
     });
   });
+
+  Object.entries(page.textOverrides || {})
+    .filter(([id]) => id.startsWith(COUNTDOWN_PREFIX))
+    .forEach(([id, timestamp]) => {
+      if (!timestamp) return;
+      const widgetId = id.slice(COUNTDOWN_PREFIX.length);
+      const wrapper = root
+        .querySelector<HTMLElement>(`[data-id="${widgetId}"]`)
+        ?.querySelector<HTMLElement>('.elementor-countdown-wrapper[data-date]');
+      if (!wrapper) return;
+      const previous = wrapper.getAttribute('data-date');
+      wrapper.setAttribute('data-date', timestamp);
+      cleanups.push(() => {
+        if (!wrapper.isConnected) return;
+        if (previous === null) wrapper.removeAttribute('data-date');
+        else wrapper.setAttribute('data-date', previous);
+      });
+    });
 
   cleanups.push(() => {
     document.body.className = previousBodyClass;

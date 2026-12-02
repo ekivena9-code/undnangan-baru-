@@ -79,10 +79,17 @@ export interface ReviewResult {
   activated: boolean;
   invitation_id?: number | null;
   email_sent?: boolean;
+  email_error?: string | null;
+  /** Tautan pembuatan password yang dibuat tanpa email; admin meneruskannya manual. */
+  activation_link?: string | null;
 }
 
-/** Dipanggil admin setelah memeriksa bukti transfer dan dana masuk. */
-export async function reviewPaymentProof(orderId: string, action: 'activate' | 'hold'): Promise<ReviewResult> {
+/** Dipanggil admin setelah memeriksa bukti transfer dan dana masuk.
+ * `activate_manual` untuk pesanan tanpa bukti upload (dana dikonfirmasi manual). */
+export async function reviewPaymentProof(
+  orderId: string,
+  action: 'activate' | 'hold' | 'activate_manual',
+): Promise<ReviewResult> {
   if (!supabase) throw new Error('Pemeriksaan pembayaran belum dikonfigurasi.');
   const { data, error } = await supabase.functions.invoke('review-payment-proof', {
     body: { orderId, action },

@@ -1,0 +1,70 @@
+/* Contact page (cloned Elementor 153033) - align details to home design language */
+.elementor-153033 {
+  --contact-ink: #23211b;
+  --contact-accent: #f94c43;
+  font-family: 'Poppins', sans-serif;
+}
+
+.elementor-153033 .elementor-widget-text-editor,
+.elementor-153033 .elementor-widget-heading .elementor-heading-title,
+.elementor-153033 .elementor-field-group .elementor-field-textual,
+.elementor-153033 .elementor-field-group > label,
+.elementor-153033 .elementor-button,
+.elementor-153033 .e-n-accordion-item-title-text {
+  font-family: 'Poppins', sans-serif;
+}
+
+.elementor-153033 .elementor-element.elementor-element-0b57a4a .elementor-heading-title {
+  font-family: 'belgiano-serif', serif;
+  font-weight: 400;
+}
+
+.elementor-153033 .elementor-element.elementor-element-46aa3db .elementor-heading-title {
+  font-family: 'Cormorant Infant', serif;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.elementor-153033 .elementor-field-group .elementor-field-textual,
+.elementor-153033 .elementor-field-group .elementor-select-wrapper select,
+.elementor-153033 input.elementor-field,
+.elementor-153033 textarea.elementor-field {
+  border-radius: 0;
+  font-family: 'Poppins', sans-serif;
+  font-size: 15px;
+}
+
+.elementor-153033 .elementor-button,
+.elementor-153033 button.elementor-button,
+.elementor-153033 .elementor-button-link {
+  border-radius: 999px !important;
+  font-family: 'Poppins', sans-serif !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+}
+
+.elementor-153033 .elementor-element.elementor-element-276bb1d .elementor-button,
+.elementor-153033 .elementor-element.elementor-element-684923b .elementor-button,
+.elementor-153033 .elementor-element.elementor-element-a10c434 .elementor-button {
+  border-radius: 999px !important;
+}
+
+.elementor-153033 .elementor-form .elementor-button[type='submit'],
+.elementor-153033 form .elementor-button[type='submit'] {
+  background-color: #23211b !important;
+  border-radius: 999px !important;
+  color: #fff !important;
+}
+
+.elementor-153033 .elementor-form .elementor-button[type='submit']:hover {
+  background-color: #f94c43 !important;
+}
+
+.elementor-153033 .elementor-form .elementor-button[type='submit']:hover {
+  background-color: var(--contact-accent);
+}
+
+.elementor-153033 .e-n-accordion-item-title-text {
+  font-size: 16px;
+}

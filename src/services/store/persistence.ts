@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { seedDatabase } from '../../data/site';
 import type { Database } from '../../data/types';
-import { fetchDatabase, isSupabaseConfigured, saveDatabase } from '../supabase';
+import { fetchDatabase, fetchRemotePages, isSupabaseConfigured, releaseOrphanOrderLinks, saveDatabase } from '../supabase';
 
 const STORAGE_KEY = 'bydreamy.admin.v1';
 
@@ -117,6 +117,24 @@ let syncTimer: number | undefined;
 let syncing = false;
 let syncQueued = false;
 
+/**
+ * Snapshot penuh menghapus lalu menulis ulang seluruh tabel. Bila store klien
+ * belum memuat halaman yang sudah ada di server (mis. undangan draf hasil
+ * checkout yang dibuat setelah dashboard terbuka, atau hidrasi admin gagal),
+ * simpan akan menghapus halaman itu dan melanggar foreign key
+ * `orders_invitation_id_fkey`. Sebelum menulis, tambahkan kembali halaman server
+ * yang belum ada di store — kecuali yang memang sudah dihapus admin.
+ */
+async function withRemotePages(db: Database): Promise<Database> {
+  const remote = await fetchRemotePages();
+  if (!remote) return db;
+  const known = new Set(db.pages.map((page) => page.id));
+  const deleted = new Set(db.deletedPageIds || []);
+  const missing = remote.filter((page) => !known.has(page.id) && !deleted.has(page.id));
+  if (!missing.length) return db;
+  return { ...db, pages: [...db.pages, ...missing] };
+}
+
 async function flushToSupabase() {
   if (syncing) {
     syncQueued = true;
@@ -128,7 +146,9 @@ async function flushToSupabase() {
       syncQueued = false;
       const snapshot = current;
       try {
-        await saveDatabase(snapshot);
+        const payload = await withRemotePages(snapshot);
+        await releaseOrphanOrderLinks(payload.pages.map((page) => page.id));
+        await saveDatabase(payload);
         setSyncError(null);
       } catch (error) {
         console.error('[supabase] gagal menyimpan data dashboard', error);
@@ -179,6 +199,9 @@ export async function hydrateFromSupabase() {
     current = adminReady
       ? {
           ...remote,
+          // Halaman versi admin (termasuk draf undangan) tidak boleh tertimpa
+          // hidrasi publik yang hanya melihat halaman terbit.
+          pages: current.pages,
           orders: current.orders,
           customers: current.customers,
           users: current.users,
@@ -201,8 +224,13 @@ export async function hydrateAdminData() {
     const remote = await fetchDatabase({ includeAdmin: true });
     if (!remote) return;
     adminReady = true;
+    // RLS menyembunyikan halaman draf (undangan hasil checkout) dari hidrasi
+    // publik, jadi store admin harus memakai daftar halaman milik admin. Tanpa
+    // ini, simpan snapshot menghapus halaman draf itu dan melanggar foreign key
+    // orders_invitation_id_fkey.
     current = {
       ...current,
+      pages: remote.pages,
       orders: remote.orders,
       customers: remote.customers,
       users: remote.users,

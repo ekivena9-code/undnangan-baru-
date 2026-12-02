@@ -8,7 +8,7 @@ import {
   type MediaRole,
   type PageImageGroup,
 } from '../../../utils/pageAssets';
-import type { SectionHeading, SectionInfo, SectionLink } from './types';
+import type { SectionCountdown, SectionHeading, SectionInfo, SectionLink } from './types';
 
 const EDITABLE_TEXT_TARGETS = [
   {
@@ -112,6 +112,45 @@ function appendEditableTextTargets(section: Element, headings: SectionHeading[])
       existing.add(id);
       headings.push({ id, tag, text, label });
     });
+  });
+}
+
+function groupWeddingGiftHeadings(section: Element, headings: SectionHeading[]): SectionHeading[] {
+  const bankDetails = section.querySelector('#gift-list');
+  const giftRegistry = section.querySelector('#gift-registry');
+  const confirmation = section.querySelector('.elementor-widget-weddingpress-forms')?.closest('.e-con');
+  const recommendationHeading = Array.from(giftRegistry?.querySelectorAll('.elementor-heading-title') || []).find(
+    (heading) => cleanText(heading.textContent).toLowerCase() === 'rekomendasi kado',
+  );
+  const recommendationWidget = recommendationHeading?.closest<HTMLElement>('[data-id]');
+  if (!bankDetails || !giftRegistry || !recommendationWidget) return headings;
+
+  const widgets = new Map(
+    Array.from(section.querySelectorAll<HTMLElement>('[data-id]')).map((widget) => [widget.dataset.id || '', widget]),
+  );
+
+  return headings.map((heading) => {
+    const widgetId = heading.id.split('::path:')[0];
+    const widget = widgets.get(widgetId);
+    if (widget && confirmation?.contains(widget)) {
+      return { ...heading, group: { id: 'gift-confirmation', label: 'Konfirmasi Kirim Kado' } };
+    }
+    const deliveryCard = widget?.closest('.giftCard');
+    if (deliveryCard && /kirim kado/i.test(cleanText(deliveryCard.textContent))) {
+      return { ...heading, group: { id: 'gift-delivery', label: 'Kirim Kado' } };
+    }
+    if (widget && bankDetails.contains(widget)) {
+      return { ...heading, group: { id: 'gift-accounts', label: 'Rekening' } };
+    }
+    if (!widget || !giftRegistry.contains(widget)) return heading;
+
+    const afterRecommendation = Boolean(
+      widget === recommendationWidget ||
+        (recommendationWidget.compareDocumentPosition(widget) & Node.DOCUMENT_POSITION_FOLLOWING),
+    );
+    return afterRecommendation
+      ? { ...heading, group: { id: 'gift-recommendations', label: 'Rekomendasi Kado' } }
+      : { ...heading, group: { id: 'gift-delivery', label: 'Kirim Kado' } };
   });
 }
 
@@ -288,8 +327,13 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
                 candidate.querySelector('[data-settings*="background_video_link"], video'),
             )
         : undefined;
-    const openingSections = [coverVisual, header].filter(
-      (section): section is Element => Boolean(section && !sections.includes(section)),
+    const fixedCoverSections = Array.from(container.querySelectorAll<HTMLElement>('.e-con[data-settings]')).filter((element) => {
+      const settings = element.getAttribute('data-settings') || '';
+      return /position[^,}]*fixed/i.test(settings.replace(/&quot;/g, '"')) ||
+        /[&quot;]?position[&quot;]?\s*:\s*[&quot;]?fixed/i.test(settings);
+    });
+    const openingSections = [coverVisual, ...fixedCoverSections, header].filter(
+      (section, index, all) => Boolean(section && !sections.includes(section) && all.indexOf(section) === index),
     );
     sections = [...openingSections, ...sections];
 
@@ -319,8 +363,12 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
               ? 'Panel Pembuka'
               : 'Cover Pembuka'
             : firstHeading || widget || `Section ${index + 1}`;
+            const sectionHeadings = /wedding gift/i.test(sectionLabel)
+              ? groupWeddingGiftHeadings(section, headings)
+              : headings;
       const isCover =
         anchor === 'header' ||
+        fixedCoverSections.some((fixedSection) => fixedSection === section) ||
         (index === 0 && headings.some((heading) => /the wedding of/i.test(heading.text)));
       const isCouple =
         anchor === 'couple' || headings.some((heading) => /bride\s*&\s*groom/i.test(heading.text));
@@ -369,13 +417,21 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
         role: 'music' as const,
         label: audios.length > 1 ? `Musik ${audioIndex + 1}` : 'Musik Undangan',
       }));
+      const countdowns = new Map<string, SectionCountdown>();
+      section.querySelectorAll<HTMLElement>('.elementor-countdown-wrapper[data-date]').forEach((wrapper) => {
+        const widget = wrapper.closest<HTMLElement>('[data-widget_type][data-id]');
+        const id = widget?.getAttribute('data-id');
+        const timestamp = Number(wrapper.getAttribute('data-date'));
+        if (id && Number.isFinite(timestamp)) countdowns.set(id, { id, timestamp });
+      });
 
       return {
         id: section.getAttribute('data-id') || `section-${index}`,
         label: sectionLabel,
-        headings,
+        headings: sectionHeadings,
         media: [...images, ...labeledVideos, ...labeledAudios],
         links: collectSectionLinks(section, sectionLabel),
+        countdowns: Array.from(countdowns.values()),
       };
     });
   } catch {

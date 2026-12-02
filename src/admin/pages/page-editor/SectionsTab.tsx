@@ -25,6 +25,58 @@ interface SectionsTabProps {
 
 const HIDDEN_PREFIX = 'hidden::';
 const CUSTOM_PREFIX = 'custom::';
+const COUNTDOWN_PREFIX = 'countdown::';
+const COUNTDOWN_TIME_ZONE = 'Asia/Jakarta';
+const HEADING_GROUP_ORDER = ['gift-accounts', 'gift-confirmation', 'gift-delivery', 'gift-recommendations'];
+
+function countdownInputValue(timestamp: number): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: COUNTDOWN_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(timestamp * 1000));
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value])) as Record<string, string>;
+  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
+}
+
+function countdownTimestamp(value: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+
+  const [year, month, day, hour, minute] = match.slice(1).map(Number);
+  const requestedUtc = Date.UTC(year, month - 1, day, hour, minute);
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: COUNTDOWN_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+  let timestamp = requestedUtc;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const parts = formatter.formatToParts(new Date(timestamp));
+    const values = Object.fromEntries(parts.map(({ type, value }) => [type, value])) as Record<string, string>;
+    const representedUtc = Date.UTC(
+      Number(values.year),
+      Number(values.month) - 1,
+      Number(values.day),
+      Number(values.hour),
+      Number(values.minute),
+      Number(values.second),
+    );
+    timestamp += requestedUtc - representedUtc;
+  }
+
+  return Math.floor(timestamp / 1000);
+}
 
 const TAG_LABELS: Record<string, string> = {
   h1: 'Judul utama',
@@ -143,6 +195,11 @@ export function SectionsTab({
     });
   };
 
+  const setVideoUrl = (group: PageImageGroup, url: string) => {
+    if (url === group.urls[0]) reset(group);
+    else assign(group, url);
+  };
+
   return (
     <div className="adm-sections">
       <input
@@ -175,6 +232,47 @@ export function SectionsTab({
           ...section.headings.filter((heading) => !hiddenIds.has(heading.id)),
           ...customHeadings(section.id),
         ];
+        const regularHeadings = visibleHeadings.filter((heading) => !heading.group);
+        const headingGroups = new Map<string, { id: string; label: string; headings: SectionHeading[] }>();
+        visibleHeadings.forEach((heading) => {
+          if (!heading.group) return;
+          const group = headingGroups.get(heading.group.id) || {
+            id: heading.group.id,
+            label: heading.group.label,
+            headings: [],
+          };
+          group.headings.push(heading);
+          headingGroups.set(group.id, group);
+        });
+        const renderHeading = (heading: SectionHeading) => {
+          const current = overrides[heading.id] ?? heading.text;
+          const label = heading.label || TAG_LABELS[heading.tag] || heading.tag.toUpperCase();
+          return (
+            <div key={heading.id} className="adm-mini-field adm-mini-field--row">
+              <label className="adm-mini-field__body">
+                <span className="adm-mini-field__head">
+                  <em>{label}</em>
+                </span>
+                <textarea
+                  rows={1}
+                  name={heading.id}
+                  value={current}
+                  onChange={(event) =>
+                    setOverrides((state) => ({ ...state, [heading.id]: event.target.value }))
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                className="adm-btn adm-btn--sm adm-btn--ghost adm-mini-field__delete"
+                title="Hapus teks ini dari undangan"
+                onClick={() => removeText(heading)}
+              >
+                <Trash2 size={13} />
+              </button>
+            </div>
+          );
+        };
         return (
           <article key={section.id} className={`adm-section ${isHidden ? 'is-hidden' : ''}`}>
             <header>
@@ -219,37 +317,42 @@ export function SectionsTab({
               </div>
             </header>
 
-            {visibleHeadings.length > 0 && (
+            {regularHeadings.length > 0 && (
               <div className="adm-section__texts">
-                {visibleHeadings.map((heading) => {
-                  const current = overrides[heading.id] ?? heading.text;
-                  const label = heading.label || TAG_LABELS[heading.tag] || heading.tag.toUpperCase();
-                  return (
-                    <div key={heading.id} className="adm-mini-field adm-mini-field--row">
-                      <label className="adm-mini-field__body">
-                        <span className="adm-mini-field__head">
-                          <em>{label}</em>
-                        </span>
-                        <input
-                          value={current}
-                          onChange={(event) =>
-                            setOverrides((state) => ({ ...state, [heading.id]: event.target.value }))
-                          }
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className="adm-btn adm-btn--sm adm-btn--ghost adm-mini-field__delete"
-                        title="Hapus teks ini dari undangan"
-                        onClick={() => removeText(heading)}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  );
-                })}
+                {regularHeadings.map(renderHeading)}
               </div>
             )}
+
+            {Array.from(headingGroups.values())
+              .sort((left, right) => HEADING_GROUP_ORDER.indexOf(left.id) - HEADING_GROUP_ORDER.indexOf(right.id))
+              .map((group) => (
+              <div key={group.id} className="adm-section__field-group">
+                <h3 className="adm-section__field-group-title">{group.label}</h3>
+                <div className="adm-section__texts">{group.headings.map(renderHeading)}</div>
+              </div>
+              ))}
+
+            {section.countdowns.map((countdown) => {
+              const key = `${COUNTDOWN_PREFIX}${countdown.id}`;
+              const timestamp = Number(overrides[key]) || countdown.timestamp;
+              return (
+                <label key={key} className="adm-mini-field">
+                  <span className="adm-mini-field__head">
+                    <em>Waktu countdown (WIB)</em>
+                    <span className="adm-muted">Asia/Jakarta</span>
+                  </span>
+                  <input
+                    type="datetime-local"
+                    value={countdownInputValue(timestamp)}
+                    onChange={(event) => {
+                      const nextTimestamp = countdownTimestamp(event.target.value);
+                      if (nextTimestamp === null) return;
+                      setOverrides((state) => ({ ...state, [key]: String(nextTimestamp) }));
+                    }}
+                  />
+                </label>
+              );
+            })}
 
             {section.links.length > 0 && (
               <div className="adm-section__texts">
@@ -288,6 +391,7 @@ export function SectionsTab({
                 overrides={imageOverrides}
                 onUpload={openUpload}
                 onPick={setTarget}
+                onVideoUrlChange={setVideoUrl}
                 onReset={reset}
               />
             )}

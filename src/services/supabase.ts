@@ -24,6 +24,16 @@ const SUPABASE_ANON_KEY = (ENV.VITE_SUPABASE_ANON_KEY || '').trim();
 
 export const ASSET_BUCKET = 'assets';
 
+// Tautan "buat password" dari email memakai implicit grant (#...&type=recovery).
+// supabase-js otomatis membuat sesi lalu menghapus hash-nya, jadi penanda ini
+// harus dibaca sebelum klien dibuat (masih sinkron, sebelum _initialize selesai).
+const initialLocation = typeof window === 'undefined' ? null : window.location;
+export const passwordRecoveryRedirect = Boolean(
+  initialLocation &&
+    (/(^|[&#?])type=recovery(&|$)/.test(initialLocation.hash) ||
+      /(^|[?&])type=recovery(&|$)/.test(initialLocation.search)),
+);
+
 export const supabase: SupabaseClient | null =
   SUPABASE_URL && SUPABASE_ANON_KEY ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
@@ -260,6 +270,9 @@ export function toSitePayload(db: Database) {
       notes: order.notes ?? '',
       sort_order: index,
     })),
+    // Hanya id ini yang boleh dihapus server; sisanya dipertahankan agar pesanan
+    // hasil checkout tidak hilang saat snapshot dashboard disimpan.
+    deletedOrderIds: db.deletedOrderIds ?? [],
     customers: db.customers.map((item, index) => ({
       id: item.id,
       name: item.name,
@@ -407,6 +420,39 @@ export async function hasSupabaseSession(): Promise<boolean> {
   if (!supabase) return false;
   const { data } = await supabase.auth.getSession();
   return Boolean(data.session);
+}
+
+/**
+ * Daftar halaman yang terlihat oleh sesi aktif: admin menerima halaman draf,
+ * anon hanya yang terbit. Dipakai untuk memastikan snapshot penuh tidak
+ * menghapus halaman yang belum diketahui store klien.
+ */
+export async function fetchRemotePages(): Promise<PageRecord[] | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from('pages').select('*').order('sort_order');
+  if (error) return null;
+  return ((data || []) as Row[]).map(pageFromRow);
+}
+
+/**
+ * Lepaskan tautan undangan pada pesanan yang halaman tujuannya tidak ikut
+ * terkirim. `replace_site_data` memulihkan `orders.invitation_id` dari potret
+ * sebelum halaman dihapus, jadi pesanan yang menunjuk halaman yang sudah tidak
+ * ada akan gagal dengan foreign key `orders_invitation_id_fkey`. Dipanggil
+ * tepat sebelum menyimpan snapshot.
+ */
+export async function releaseOrphanOrderLinks(pageIds: number[]): Promise<void> {
+  const client = supabase;
+  if (!client) return;
+  const keep = new Set(pageIds);
+  const { data, error } = await client.from('orders').select('id,invitation_id').not('invitation_id', 'is', null);
+  if (error || !data) return;
+  const orphans = (data as Row[]).filter(
+    (row) => row.invitation_id != null && !keep.has(Number(row.invitation_id)),
+  );
+  await Promise.all(
+    orphans.map((row) => client.from('orders').update({ invitation_id: null }).eq('id', str(row.id))),
+  );
 }
 
 /** Ganti seluruh data dashboard dengan snapshot terbaru dalam satu transaksi. */

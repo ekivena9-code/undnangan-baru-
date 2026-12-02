@@ -4,7 +4,7 @@ import { useDatabase } from '../../services/store';
 import { useActivateClonedPage } from '../../hooks/useActivateClonedPage';
 import { usePageHtml } from '../../hooks/usePageHtml';
 import { usePageStylesheet } from '../../hooks/usePageStylesheet';
-import { decodeHtmlEntities } from '../../utils/html';
+import { decodeHtmlEntities, withLazyAudio } from '../../utils/html';
 import { assetUrl, rewriteAssetRefs } from '../../utils/assetUrl';
 import { applyImageOverrides, resolveImageOverrides } from '../../utils/imageOverrides';
 import { editorPathForPage } from '../../utils/invitations';
@@ -24,7 +24,10 @@ export function ClonedPage({ pageId, preview = false }: ClonedPageProps) {
     [page?.imageOverrides, db.media],
   );
   const displayHtml = useMemo(
-    () => (html ? rewriteAssetRefs(applyImageOverrides(html + (page?.extraHtml || ''), resolvedOverrides)) : null),
+    () =>
+      html
+        ? withLazyAudio(rewriteAssetRefs(applyImageOverrides(html + (page?.extraHtml || ''), resolvedOverrides)))
+        : null,
     [html, page?.extraHtml, resolvedOverrides],
   );
   const cssReady = usePageStylesheet(

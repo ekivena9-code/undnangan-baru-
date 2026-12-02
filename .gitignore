@@ -11,6 +11,7 @@ dist/
 .impeccable/
 .trae/
 .screenshots/
+capture/
 supabase/.temp/
 -
 *.log

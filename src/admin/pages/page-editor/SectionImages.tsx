@@ -1,6 +1,8 @@
 import { ExternalLink, Film, Image as ImageIcon, Images, Music, RotateCcw } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { MediaRole, PageImageGroup } from '../../../utils/pageAssets';
 import { assetUrl } from '../../../utils/assetUrl';
+import { parseVideoLink } from '../../../utils/mediaLink';
 
 interface SectionImagesProps {
   groups: PageImageGroup[];
@@ -10,6 +12,7 @@ interface SectionImagesProps {
   onUpload: (group: PageImageGroup) => void;
   /** Buka pustaka Media untuk memakai aset yang sudah pernah diunggah. */
   onPick: (group: PageImageGroup) => void;
+  onVideoUrlChange: (group: PageImageGroup, url: string) => void;
   onReset: (group: PageImageGroup) => void;
 }
 
@@ -105,20 +108,38 @@ function VideoCard({
   replacement,
   onUpload,
   onPick,
+  onVideoUrlChange,
   onReset,
 }: {
   group: PageImageGroup;
   replacement: string;
   onUpload: (group: PageImageGroup) => void;
   onPick: (group: PageImageGroup) => void;
+  onVideoUrlChange: (group: PageImageGroup, url: string) => void;
   onReset: (group: PageImageGroup) => void;
 }) {
   const source = replacement || group.preview || group.urls[0] || '';
+  const youtubeSource = group.urls.find((url) => parseVideoLink(url)?.provider === 'youtube') || '';
+  const youtubeFieldId = `youtube-url-${group.widgetId || group.id}`;
+  const [youtubeUrl, setYoutubeUrl] = useState(replacement || youtubeSource);
+  const [youtubeUrlInvalid, setYoutubeUrlInvalid] = useState(false);
+
+  useEffect(() => {
+    setYoutubeUrl(replacement || youtubeSource);
+    setYoutubeUrlInvalid(false);
+  }, [replacement, youtubeSource]);
+
+  const showYoutubeUrl =
+    group.provider === 'youtube' && (!replacement || parseVideoLink(replacement)?.provider === 'youtube');
+
+  const previewLink = parseVideoLink(replacement);
+  const previewUrl = previewLink?.thumbnail || group.preview;
+
   return (
     <article className={`adm-section-media ${replacement ? 'is-changed' : ''}`}>
       <div className="adm-section-media__preview">
-        {group.preview ? (
-          <img src={assetUrl(group.preview)} alt={group.label || group.name} loading="lazy" />
+        {previewUrl ? (
+          <img src={assetUrl(previewUrl)} alt={group.label || group.name} loading="lazy" />
         ) : (
           <span className="adm-section-media__icon">
             <Film size={20} />
@@ -130,6 +151,44 @@ function VideoCard({
       <div className="adm-section-media__body">
         <strong>{group.label || group.name}</strong>
         <code title={source}>{shortUrl(source)}</code>
+        {showYoutubeUrl && (
+          <label className="adm-mini-field">
+            <span className="adm-mini-field__head">
+              <em>Tautan YouTube</em>
+            </span>
+            <input
+              id={youtubeFieldId}
+              name={youtubeFieldId}
+              type="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              required
+              value={youtubeUrl}
+              aria-invalid={youtubeUrlInvalid || undefined}
+              aria-describedby={`${youtubeFieldId}-hint${youtubeUrlInvalid ? ` ${youtubeFieldId}-error` : ''}`}
+              onChange={(event) => {
+                setYoutubeUrl(event.target.value);
+                setYoutubeUrlInvalid(false);
+              }}
+              onBlur={() => {
+                if (parseVideoLink(youtubeUrl)?.provider !== 'youtube') {
+                  setYoutubeUrlInvalid(true);
+                  return;
+                }
+                onVideoUrlChange(group, youtubeUrl.trim());
+              }}
+            />
+            <span id={`${youtubeFieldId}-hint`} className="adm-muted">
+              Perubahan berlaku setelah Simpan Perubahan ditekan.
+            </span>
+            {youtubeUrlInvalid && (
+              <span id={`${youtubeFieldId}-error`} className="adm-muted" role="alert">
+                Masukkan tautan YouTube atau youtu.be yang valid.
+              </span>
+            )}
+          </label>
+        )}
         <Actions group={group} replacement={replacement} onUpload={onUpload} onPick={onPick} onReset={onReset} />
       </div>
     </article>
@@ -166,7 +225,7 @@ function AudioCard({
   );
 }
 
-export function SectionImages({ groups, resolved, overrides, onUpload, onPick, onReset }: SectionImagesProps) {
+export function SectionImages({ groups, resolved, overrides, onUpload, onPick, onVideoUrlChange, onReset }: SectionImagesProps) {
   const changed = groups.filter((group) => group.urls.some((url) => overrides[url])).length;
   const images = groups.filter((group) => (group.kind || 'image') === 'image');
   const videos = groups.filter((group) => group.kind === 'video');
@@ -219,6 +278,7 @@ export function SectionImages({ groups, resolved, overrides, onUpload, onPick, o
                 replacement={replacementOf(group, resolved)}
                 onUpload={onUpload}
                 onPick={onPick}
+                onVideoUrlChange={onVideoUrlChange}
                 onReset={onReset}
               />
             ))}
@@ -247,13 +307,13 @@ export function SectionImages({ groups, resolved, overrides, onUpload, onPick, o
       )}
 
       {extraImages.length > 0 && (
-        <details className="adm-section__extras">
-          <summary>
+        <div className="adm-section__extras">
+          <div className="adm-section__extras-head">
             <span>
               <ImageIcon size={12} /> Background &amp; ornamen ({extraImages.length})
             </span>
             <em>aset dekoratif — bisa diganti tanpa mengubah foto utama</em>
-          </summary>
+          </div>
           <div className="adm-section__images-track">
             {extraImages.map((group) => (
               <ImageCard
@@ -266,7 +326,7 @@ export function SectionImages({ groups, resolved, overrides, onUpload, onPick, o
               />
             ))}
           </div>
-        </details>
+        </div>
       )}
 
       {total > 0 && (

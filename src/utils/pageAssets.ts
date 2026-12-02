@@ -102,6 +102,27 @@ function srcsetUrls(value: string | null): string[] {
     .filter(Boolean);
 }
 
+function collectSettingsUrls(value: unknown, found: Set<string>) {
+  if (typeof value === 'string') {
+    extractCssUrls(value).forEach((url) => found.add(url));
+    const candidates = value
+      .split(/[\s,]+/)
+      .map((part) => cleanUrl(part.replace(/^['"\[(]+|['"\])]+$/g, '')))
+      .filter(Boolean);
+    candidates.forEach((url) => {
+      if (IMAGE_EXT.test(stripQuery(url))) found.add(url);
+    });
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item) => collectSettingsUrls(item, found));
+    return;
+  }
+  if (value && typeof value === 'object') {
+    Object.values(value).forEach((item) => collectSettingsUrls(item, found));
+  }
+}
+
 function parseSettings(raw: string | null): Record<string, unknown> {
   if (!raw) return {};
   try {
@@ -219,6 +240,12 @@ export function collectPageImages(html: string, cssText = ''): PageImageGroup[] 
       doc.querySelectorAll('[style]').forEach((element) => {
         extractCssUrls(element.getAttribute('style') || '').forEach((url) => add(url, 'konten'));
       });
+      doc.querySelectorAll('[data-settings]').forEach((element) => {
+        const settings = parseSettings(element.getAttribute('data-settings'));
+        const found = new Set<string>();
+        collectSettingsUrls(settings, found);
+        found.forEach((url) => add(url, 'konten'));
+      });
       doc.querySelectorAll('style').forEach((element) => {
         extractCssUrls(element.textContent || '').forEach((url) => {
           if (IMAGE_EXT.test(stripQuery(url))) add(url, 'konten');
@@ -330,7 +357,9 @@ export function collectSectionMedia(html: string): {
     if (!isAssetUrl(url)) return;
     if (IMAGE_EXT.test(stripQuery(url))) return;
     const meta = videoMeta(url);
-    const id = `video:${groupKey(url)}`;
+    const id = meta.provider === 'youtube'
+      ? `video:youtube:${url.match(YOUTUBE)?.[1] || groupKey(url)}`
+      : `video:${groupKey(url)}`;
     const urls = new Set([url, escapeSlashes(url)]);
     const existing = videos.get(id);
     if (existing) {

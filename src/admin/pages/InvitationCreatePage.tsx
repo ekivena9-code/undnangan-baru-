@@ -63,8 +63,15 @@ export function InvitationCreatePage() {
       status,
       kind: 'page',
       order: 99,
-      // Kosong supaya undangan memakai HTML template lewat `file`, bukan halaman kosong.
-      contentHtml: '',
+      // Undangan mewarisi isi template apa adanya, termasuk suntingan admin pada
+      // salinan template (teks, foto, tautan) dan CSS/HTML khusus. Tanpa ini
+      // undangan kembali ke tampilan asli template lewat `file`.
+      contentHtml: template.contentHtml,
+      extraHtml: template.extraHtml,
+      hiddenSectionIds: template.hiddenSectionIds,
+      textOverrides: template.textOverrides,
+      imageOverrides: template.imageOverrides,
+      linkOverrides: template.linkOverrides,
     });
     navigate(`/admin/invitations/${created.id}`);
   };

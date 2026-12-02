@@ -226,6 +226,22 @@
   padding: 14px;
 }
 
+.adm-section__field-group {
+  border-top: 1px solid var(--adm-line);
+}
+
+.adm-section__field-group-title {
+  margin: 0;
+  padding: 12px 14px 0;
+  color: var(--adm-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.adm-section__field-group .adm-section__texts {
+  padding-top: 10px;
+}
+
 .adm-mini-field {
   display: flex;
   flex-direction: column;
@@ -253,7 +269,8 @@
   text-overflow: ellipsis;
 }
 
-.adm-mini-field input {
+.adm-mini-field input,
+.adm-mini-field textarea {
   width: 100%;
   border: 1px solid var(--adm-line);
   border-radius: 6px;
@@ -263,7 +280,17 @@
   outline: none;
 }
 
-.adm-mini-field input:focus {
+.adm-mini-field textarea {
+  field-sizing: content;
+  height: auto;
+  min-block-size: 1.5lh;
+  max-block-size: 32lh;
+  overflow-y: auto;
+  resize: vertical;
+}
+
+.adm-mini-field input:focus,
+.adm-mini-field textarea:focus {
   border-color: var(--adm-gold);
 }
 
@@ -696,15 +723,13 @@
 }
 
 .adm-section__images-track {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 118px), 1fr));
   gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: thin;
 }
 
 .adm-section-image {
-  flex: 0 0 118px;
+  min-width: 0;
   margin: 0;
   border: 1px solid var(--adm-line);
   border-radius: 9px;
@@ -919,13 +944,12 @@
   padding-top: 9px;
 }
 
-.adm-section__extras summary {
+.adm-section__extras-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  cursor: pointer;
   font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -934,18 +958,14 @@
   list-style: none;
 }
 
-.adm-section__extras summary::-webkit-details-marker {
-  display: none;
-}
-
-.adm-section__extras summary span {
+.adm-section__extras-head span {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   color: var(--adm-ink);
 }
 
-.adm-section__extras summary em {
+.adm-section__extras-head em {
   font-style: normal;
   font-weight: 400;
   letter-spacing: 0;

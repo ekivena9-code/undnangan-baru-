@@ -41,7 +41,7 @@ export function TechnicalCard({ page, orders, hidden, overrides, imageOverrides 
         </div>
         <div>
           <dt>Teks diubah</dt>
-          <dd>{Object.keys(overrides).length}</dd>
+          <dd>{Object.keys(overrides).filter((key) => !key.startsWith('countdown::')).length}</dd>
         </div>
         <div>
           <dt>URL gambar diganti</dt>

@@ -201,6 +201,12 @@ function convert(html) {
   return lines;
 }
 
+// HomeMarkup.tsx is now hand-maintained in src/pages/home/. Keep the generator
+// available for other pages, but never let a default run overwrite that work.
+if (componentName === 'HomeMarkup') {
+  throw new Error('HomeMarkup is hand-maintained; edit src/pages/home/* instead.');
+}
+
 const html = readFileSync(SOURCE, 'utf8');
 const lines = convert(html);
 

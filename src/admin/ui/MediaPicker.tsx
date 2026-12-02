@@ -59,7 +59,16 @@ export function MediaPicker({
   const selectedUrl = mediaRefValue(selected, db.media);
 
   const choose = (value: string, media?: MediaRecord) => {
-    onSelect(value, media);
+    const clean = value.trim();
+    if (!clean) return;
+    if (kind === 'video') {
+      const parsed = parseVideoLink(clean);
+      if (!parsed) {
+        window.alert('Masukkan URL YouTube, Vimeo, atau file video yang valid (.mp4, .webm, .mov).');
+        return;
+      }
+    }
+    onSelect(clean, media);
     onClose();
   };
 

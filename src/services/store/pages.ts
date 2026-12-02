@@ -52,11 +52,15 @@ export function duplicatePage(id: number): PageRecord | undefined {
   let label = `${source.label} Copy`;
   let slug = `${source.slug}-copy`;
   let route = `${source.route}-copy`;
+  // Nama template ikut nomor salinan supaya beberapa salinan tidak tampil
+  // dengan nama yang sama di daftar pilih template.
+  let templateName = `${source.templateName || source.label} Copy`;
   while (database.pages.some((page) => page.label === label || page.slug === slug || page.route === route)) {
     copyNumber += 1;
     label = `${source.label} Copy ${copyNumber}`;
     slug = `${source.slug}-copy-${copyNumber}`;
     route = `${source.route}-copy-${copyNumber}`;
+    templateName = `${source.templateName || source.label} Copy ${copyNumber}`;
   }
 
   return createPage({
@@ -66,7 +70,7 @@ export function duplicatePage(id: number): PageRecord | undefined {
     route,
     label,
     title: `${source.title} Copy`,
-    templateName: `${source.templateName || source.label} Copy`,
+    templateName,
     status: 'draft',
     views: 0,
     contentHtml: source.contentHtml,
@@ -77,6 +81,18 @@ export function deletePage(id: number) {
   setDatabase((db) => ({
     ...db,
     pages: db.pages.filter((page) => page.id !== id),
+    // Lepaskan rujukan pesanan ke halaman ini. Kalau tidak, snapshot yang
+    // menyimpan ulang `orders` melanggar FK orders_invitation_id_fkey /
+    // orders_template_id_fkey karena halaman sumbernya sudah tidak ada.
+    orders: db.orders.map((order) =>
+      order.invitationId === id || order.templateId === id
+        ? {
+            ...order,
+            invitationId: order.invitationId === id ? null : order.invitationId,
+            templateId: order.templateId === id ? null : order.templateId,
+          }
+        : order,
+    ),
     deletedPageIds: Array.from(new Set([...(db.deletedPageIds || []), id])),
   }));
 }

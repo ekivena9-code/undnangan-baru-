@@ -1,7 +1,6 @@
 /* ==========================================================================
    bydreamy clone — base runtime + brand pages
-   Rules in this file never restyle the cloned Elementor markup. They only
-   cover the app shell, loader, lightbox and the React-built catalogue pages.
+  Rules are scoped to the app shell, cloned-page runtime fixes, and brand pages.
    ========================================================================== */
 
 :root {
@@ -35,6 +34,31 @@ body.cloned-body {
   isolation: isolate;
 }
 
+.bydreamy-cloned .elementor-gallery__container.bydreamy-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+
+.bydreamy-cloned .bydreamy-gallery-grid .e-gallery-item {
+  min-width: 0;
+  aspect-ratio: var(--bydreamy-gallery-item-ratio, 4 / 5);
+}
+
+.bydreamy-cloned .bydreamy-gallery-grid .e-gallery-image {
+  width: 100%;
+  height: 100%;
+  background-position: center;
+  background-size: cover;
+}
+
+@media (max-width: 767px) {
+  .bydreamy-cloned .elementor-gallery__container.bydreamy-gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+}
+
 /* Pemutar video yang dibuat ulang dari data-settings Elementor. */
 .bydreamy-cloned .elementor-video iframe,
 .bydreamy-cloned .elementor-video video,
@@ -48,6 +72,70 @@ body.cloned-body {
   object-fit: cover;
 }
 
+.bydreamy-cloned .elementor-video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.bydreamy-cloned .bydreamy-video-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  overflow: hidden;
+  background: #111;
+}
+
+.bydreamy-cloned .bydreamy-video-poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  object-fit: cover;
+}
+
+.bydreamy-cloned .bydreamy-video-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  width: 68px;
+  height: 68px;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 18, 15, 0.82);
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.bydreamy-cloned .bydreamy-video-play span {
+  margin-left: 4px;
+}
+
+.bydreamy-cloned .bydreamy-video-play[hidden] {
+  display: none;
+}
+
+.bydreamy-cloned .bydreamy-video-fallback {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 4;
+  border-radius: 999px;
+  padding: 8px 11px;
+  background: rgba(20, 18, 15, 0.82);
+  color: #fff;
+  font: 600 11px/1.2 Poppins, system-ui, sans-serif;
+  text-decoration: none;
+}
+
 .bydreamy-cloned .elementor-background-video-container iframe.bydreamy-bg-video {
   position: absolute;
   inset: 0;
@@ -55,6 +143,16 @@ body.cloned-body {
   height: 100%;
   border: 0;
   pointer-events: none;
+}
+
+/* Widget gambar bergaya garis pemisah (`.divider`) di CSS Elementor dipaksa
+   melebar (mis. `width:150%`) di dalam kontainer `overflow:hidden`, sehingga sisi
+   kiri-kanan gambar terpotong. Saat admin mengganti ornamen garis itu dengan foto,
+   gambar harus tampil utuh — paksa muat penuh di dalam kontainernya. */
+.bydreamy-cloned .divider img {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
 }
 
 .bydreamy-preview-bar {

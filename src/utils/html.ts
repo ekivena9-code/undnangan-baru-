@@ -23,3 +23,14 @@ export function decodeHtmlEntities(value: string) {
     return NAMED_ENTITIES[body.toLowerCase()] ?? match;
   });
 }
+
+/**
+ * Undangan memuat musik latar lewat `<audio>`. Tanpa atribut `preload`, browser
+ * langsung mengambil berkas audio dan menutup koneksi begitu metadata selesai —
+ * Chrome mencatatnya sebagai net::ERR_ABORTED walau audionya tetap berfungsi.
+ * Tambahkan preload="none" agar unduhan baru mulai saat tamu benar-benar
+ * membuka undangan dan memutar musiknya.
+ */
+export function withLazyAudio(html: string): string {
+  return html.replace(/<audio\b(?![^>]*\bpreload=)([^>]*)>/gi, '<audio preload="none"$1>');
+}

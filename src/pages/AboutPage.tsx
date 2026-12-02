@@ -15,12 +15,14 @@ export function AboutPage() {
             <h1>
               Undangan yang terasa <em>seperti kamu.</em>
             </h1>
-            <p>
+            <p className="about-hero__lead">
               bydreamy merupakan layanan undangan digital yang berdiri sejak 2021. Menawarkan desain yang eksklusif dan
-              minimalis di kelasnya. Rasakan pengalaman sebar undangan dengan mengedepankan kenyamanan dalam satu
-              genggaman.
+              minimalis di kelasnya.
             </p>
-            <Link className="site-btn site-btn--dark" to="/katalog">
+            <p>
+              Rasakan pengalaman sebar undangan dengan mengedepankan kenyamanan dalam satu genggaman.
+            </p>
+            <Link className="site-btn site-btn--dark about-btn-pill" to="/katalog">
               Lihat Koleksi Desain <ArrowUpRight size={15} />
             </Link>
           </div>
@@ -131,13 +133,13 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="catalog-cta catalog-cta--light">
+      <section className="catalog-cta catalog-cta--light about-cta">
         <div className="site-container catalog-cta__inner">
           <p className="site-eyebrow">Mulai dari sini</p>
           <h2>Siap membuat undangan yang terasa personal?</h2>
           <p>Pilih desain, kirim data mempelai, dan tim bydreamy akan menyiapkan undanganmu.</p>
           <a
-            className="site-btn site-btn--gold"
+            className="site-btn site-btn--gold about-btn-pill"
             href={`https://api.whatsapp.com/send?phone=${db.settings.whatsapp}`}
             target="_blank"
             rel="noreferrer"

@@ -16,6 +16,9 @@ additional_redirect_urls = [
 
 [auth.email]
 enable_signup = true
+# Tautan buat password diteruskan admin secara manual (mis. via WhatsApp), jadi
+# masa berlaku default 1 jam terlalu pendek. 24 jam = 86400 detik.
+otp_expiry = 86400
 
 [functions.create-checkout-order]
 verify_jwt = false

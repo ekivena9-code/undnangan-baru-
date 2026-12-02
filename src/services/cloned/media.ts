@@ -3,6 +3,21 @@ import { decodeSettings } from './settings';
 import type { ClonedPageContext } from './types';
 
 function initGalleries({ root }: ClonedPageContext) {
+  root.querySelectorAll<HTMLElement>('.elementor-gallery__container:not(.e-gallery-container)').forEach((container) => {
+    const items = Array.from(container.querySelectorAll<HTMLElement>('.e-gallery-item'));
+    if (!items.length) return;
+
+    container.classList.add('bydreamy-gallery-grid');
+    items.forEach((item) => {
+      const image = item.querySelector<HTMLElement>('.e-gallery-image[data-width][data-height]');
+      const width = Number(image?.dataset.width);
+      const height = Number(image?.dataset.height);
+      if (width > 0 && height > 0) {
+        item.style.setProperty('--bydreamy-gallery-item-ratio', `${width} / ${height}`);
+      }
+    });
+  });
+
   root.querySelectorAll<HTMLElement>('.e-gallery-image[data-thumbnail]').forEach((image) => {
     const thumb = image.getAttribute('data-thumbnail');
     if (thumb) image.style.backgroundImage = `url("${thumb}")`;
@@ -140,17 +155,55 @@ function initVideoWidgets({ root, cleanups }: ClonedPageContext) {
     }
     params.set('controls', controls ? '1' : '0');
     params.set('playsinline', '1');
-    if (link.provider === 'youtube') params.set('rel', '0');
+    if (link.provider === 'youtube') {
+      params.set('rel', '0');
+    }
 
-    const iframe = document.createElement('iframe');
-    iframe.className = 'bydreamy-video-embed';
-    iframe.src = `${link.embedUrl}?${params.toString()}`;
-    iframe.title = 'Video undangan';
-    iframe.loading = 'lazy';
-    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-    iframe.allowFullscreen = true;
-    holder.appendChild(iframe);
-    cleanups.push(() => iframe.remove());
+    const stage = document.createElement(link.provider === 'youtube' ? 'div' : 'div');
+    stage.className = 'bydreamy-video-stage';
+
+    if (link.provider === 'youtube' && link.thumbnail) {
+      const poster = document.createElement('img');
+      poster.className = 'bydreamy-video-poster';
+      poster.src = link.thumbnail;
+      poster.alt = '';
+      poster.loading = 'lazy';
+      stage.appendChild(poster);
+    }
+
+    const playButton = document.createElement('button');
+    playButton.type = 'button';
+    playButton.className = 'bydreamy-video-play';
+    playButton.setAttribute('aria-label', 'Putar video');
+    playButton.innerHTML = '<span aria-hidden="true">&#9654;</span>';
+
+    playButton.addEventListener('click', () => {
+      stage.replaceChildren();
+
+      const fallback = document.createElement('a');
+      fallback.className = 'bydreamy-video-fallback';
+      fallback.href = url;
+      fallback.target = '_blank';
+      fallback.rel = 'noopener noreferrer';
+      fallback.textContent = 'Buka video di YouTube';
+      stage.appendChild(fallback);
+
+      const iframe = document.createElement('iframe');
+      iframe.className = 'bydreamy-video-embed';
+      iframe.src = `${link.embedUrl}?${params.toString()}`;
+      iframe.title = 'Video undangan';
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      iframe.loading = 'eager';
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.allowFullscreen = true;
+      stage.appendChild(iframe);
+
+      cleanups.push(() => iframe.remove());
+    });
+
+    stage.appendChild(playButton);
+    holder.appendChild(stage);
+    cleanups.push(() => stage.remove());
 
     if (overlay) {
       if (autoplay) {
