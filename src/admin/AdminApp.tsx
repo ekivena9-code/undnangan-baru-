@@ -15,6 +15,10 @@ import { MediaPage } from './pages/MediaPage';
 import { OrdersPage } from './pages/OrdersPage';
 import { PaymentsPage } from './pages/PaymentsPage';
 import { PricesPage } from './pages/PricesPage';
+import { AdminAffiliatesPage } from './pages/AdminAffiliatesPage';
+import { AdminAffiliateDetailPage } from './pages/AdminAffiliateDetailPage';
+import { AdminAffiliateFinancePage } from './pages/AdminAffiliateFinancePage';
+import { AdminAffiliatePagesPage } from './pages/AdminAffiliatePagesPage';
 import { CustomersPage } from './pages/CustomersPage';
 import { UsersPage } from './pages/UsersPage';
 import { PasswordPage } from './pages/PasswordPage';
@@ -99,6 +103,10 @@ export function AdminApp() {
     );
   }
 
+  if (session.role === 'affiliate') {
+    return <Navigate to="/affiliate" replace />;
+  }
+
   // Akun editor pengantin hanya boleh membuka undangannya sendiri, buku tamu,
   // dashboard check-in, pratinjau, dan ganti password.
   if (session.role !== 'admin') {
@@ -152,6 +160,10 @@ export function AdminApp() {
           <Route path="orders" element={<OrdersPage />} />
           <Route path="payments" element={<PaymentsPage />} />
           <Route path="prices" element={<PricesPage />} />
+          <Route path="affiliates" element={<AdminAffiliatesPage />} />
+          <Route path="affiliates/:id" element={<AdminAffiliateDetailPage />} />
+          <Route path="affiliate-finance" element={<AdminAffiliateFinancePage />} />
+          <Route path="affiliate-pages" element={<AdminAffiliatePagesPage />} />
           <Route path="customers" element={<CustomersPage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="password" element={<PasswordPage />} />

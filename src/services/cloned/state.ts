@@ -256,8 +256,19 @@ export function applyPageState({ page, root, cleanups }: ClonedPageContext) {
     const target = resolveTextTarget(root, id);
     if (!target) return;
     const restore = captureText(target);
-    if (id.includes('::path:')) setTextPreservingChildElements(target, text);
-    else target.textContent = text;
+    if (id.includes('::path:')) {
+      setTextPreservingChildElements(target, text);
+      if (/\r?\n/.test(text)) {
+        const previousWhiteSpace = target.style.whiteSpace;
+        const previousTextAlign = target.style.textAlign;
+        target.style.whiteSpace = 'pre-wrap';
+        target.style.textAlign = 'left';
+        cleanups.push(() => {
+          target.style.whiteSpace = previousWhiteSpace;
+          target.style.textAlign = previousTextAlign;
+        });
+      }
+    } else target.textContent = text;
     cleanups.push(restore);
   });
 

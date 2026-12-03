@@ -17,8 +17,12 @@ import { ShareWaPage } from './pages/ShareWaPage';
 import { LayarSapaPage } from './pages/LayarSapaPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { CheckoutStatusPage } from './pages/CheckoutStatusPage';
+import { AffiliateStorePage } from './pages/AffiliateStorePage';
+import { AffiliateTemplatePage } from './pages/AffiliateTemplatePage';
+import { AffiliateCheckoutPage } from './pages/AffiliateCheckoutPage';
 import { NotFoundPage } from './components/site/NotFoundPage';
 import { AdminApp } from './admin/AdminApp';
+import { AffiliateApp } from './affiliate/AffiliateApp';
 import { useDatabase } from './services/store';
 import { canonicalPath, isAdminPath } from './utils/route';
 import { assetUrl } from './utils/assetUrl';
@@ -134,6 +138,7 @@ export function App() {
       <SeoManager />
       <Routes>
         <Route path="/admin/*" element={<AdminApp />} />
+        <Route path="/affiliate/*" element={<AffiliateApp />} />
 
         <Route element={<CustomSiteLayout />}>
           <Route path="/katalog" element={<CatalogPage />} />
@@ -141,6 +146,9 @@ export function App() {
           <Route path="/template/:slug" element={<TemplateDetailPage />} />
           <Route path="/checkout/:slug" element={<CheckoutPage />} />
           <Route path="/checkout/status" element={<CheckoutStatusPage />} />
+          <Route path="/a/:slug" element={<AffiliateStorePage />} />
+          <Route path="/a/:slug/t/:templateSlug" element={<AffiliateTemplatePage />} />
+          <Route path="/a/:slug/checkout/:templateSlug" element={<AffiliateCheckoutPage />} />
           <Route path="/tentang" element={<AboutPage />} />
           <Route path="/share-wa" element={<ShareWaPage />} />
         </Route>

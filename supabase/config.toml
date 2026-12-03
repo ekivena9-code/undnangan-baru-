@@ -10,8 +10,13 @@ site_url = "https://bydreamy.netlify.app"
 additional_redirect_urls = [
   "https://bydreamy.netlify.app",
   "https://bydreamy.netlify.app/admin/activate",
+  "https://bydreamy.netlify.app/affiliate/activate",
   "http://localhost:3000",
   "http://localhost:3000/admin/activate",
+  "http://localhost:3000/affiliate/activate",
+  "http://localhost:3001",
+  "http://localhost:3001/admin/activate",
+  "http://localhost:3001/affiliate/activate",
 ]
 
 [auth.email]
@@ -24,4 +29,7 @@ otp_expiry = 86400
 verify_jwt = false
 
 [functions.review-payment-proof]
+verify_jwt = true
+
+[functions.manage-affiliate]
 verify_jwt = true

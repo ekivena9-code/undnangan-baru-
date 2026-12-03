@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_supabase_migrations_20261124030134_secure_page_visibility_and_editor_assets_sql", "label": "20261124030134_secure_page_visibility_and_editor_assets.sql", "file_type": "code", "source_file": "supabase/migrations/20261124030134_secure_page_visibility_and_editor_assets.sql", "source_location": null}], "edges": []}

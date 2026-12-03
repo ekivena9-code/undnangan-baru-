@@ -6,9 +6,11 @@ import { hydrateAdminData, hydrateFromSupabase } from '../services/store/persist
 export interface AdminSession {
   email: string;
   name: string;
-  role: 'admin' | 'editor' | 'viewer';
+  role: 'admin' | 'editor' | 'viewer' | 'affiliate';
   /** Undangan yang boleh diedit; diisi hanya untuk akun editor pengantin. */
   pageId?: number;
+  /** Toko affiliate yang dikelola; diisi hanya untuk akun affiliate. */
+  affiliateId?: number;
   loginAt: string;
 }
 
@@ -25,14 +27,22 @@ function sessionFromUser(user: User): AdminSession {
   const meta = (user.user_metadata || {}) as Record<string, unknown>;
   const appMeta = (user.app_metadata || {}) as Record<string, unknown>;
   const role =
-    appMeta.role === 'admin' ? 'admin' : appMeta.role === 'viewer' ? 'viewer' : 'editor';
+    appMeta.role === 'admin'
+      ? 'admin'
+      : appMeta.role === 'viewer'
+        ? 'viewer'
+        : appMeta.role === 'affiliate'
+          ? 'affiliate'
+          : 'editor';
   const name = typeof meta.full_name === 'string' && meta.full_name.trim() ? meta.full_name : 'Admin bydreamy';
   const pageId = Number(appMeta.page_id);
+  const affiliateId = Number(appMeta.affiliate_id);
   return {
     email: user.email || '',
     name,
     role,
     pageId: Number.isFinite(pageId) && pageId > 0 ? pageId : undefined,
+    affiliateId: Number.isFinite(affiliateId) && affiliateId > 0 ? affiliateId : undefined,
     loginAt: user.last_sign_in_at || new Date().toISOString(),
   };
 }

@@ -94,6 +94,7 @@ function pageFromRow(row: Row): PageRecord {
   if (priceCompare !== undefined) record.priceCompare = priceCompare;
   if (row.content_html != null) record.contentHtml = str(row.content_html);
   if (row.extra_html != null) record.extraHtml = str(row.extra_html);
+  if (row.owner_affiliate_id != null) record.ownerAffiliateId = optNum(row.owner_affiliate_id) ?? null;
   return record;
 }
 
@@ -144,6 +145,15 @@ function orderFromRow(row: Row): OrderRecord {
   if (row.proof_uploaded_at != null) record.proofUploadedAt = str(row.proof_uploaded_at);
   if (row.invitation_id != null) record.invitationId = optNum(row.invitation_id) ?? null;
   if (row.activated_at != null) record.activatedAt = str(row.activated_at);
+  if (row.affiliate_id != null) record.affiliateId = optNum(row.affiliate_id) ?? null;
+  const sellingPrice = optNum(row.selling_price);
+  if (sellingPrice !== undefined) record.sellingPrice = sellingPrice;
+  const basePrice = optNum(row.base_price);
+  if (basePrice !== undefined) record.basePrice = basePrice;
+  const margin = optNum(row.affiliate_margin);
+  if (margin !== undefined) record.affiliateMargin = margin;
+  if (row.payment_target != null) record.paymentTarget = str(row.payment_target) as OrderRecord['paymentTarget'];
+  if (row.fulfilled_by != null) record.fulfilledBy = str(row.fulfilled_by);
   return record;
 }
 
@@ -246,6 +256,7 @@ export function toSitePayload(db: Database) {
       extra_html: page.extraHtml ?? null,
       views: page.views ?? 0,
       updated_at: isoOrNow(page.updatedAt),
+      owner_affiliate_id: page.ownerAffiliateId ?? null,
     })),
     media: db.media.map((item, index) => ({
       id: item.id,

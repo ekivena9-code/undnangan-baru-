@@ -19,6 +19,7 @@ import {
   Settings,
   ShoppingBag,
   Sparkles,
+  Store,
   UserRound,
   Users,
   X,
@@ -57,6 +58,14 @@ const GROUPS: NavGroup[] = [
       { to: '/admin/payments', label: 'Pembayaran', icon: CreditCard },
       { to: '/admin/prices', label: 'Kelola Harga', icon: CircleDollarSign },
       { to: '/admin/customers', label: 'Pelanggan', icon: UserRound },
+    ],
+  },
+  {
+    label: 'Affiliate',
+    items: [
+      { to: '/admin/affiliates', label: 'Affiliate', icon: Store },
+      { to: '/admin/affiliate-finance', label: 'Komisi Affiliate', icon: CircleDollarSign },
+      { to: '/admin/affiliate-pages', label: 'Halaman Affiliate', icon: Mail },
     ],
   },
   {

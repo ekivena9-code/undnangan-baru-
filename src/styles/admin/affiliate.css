@@ -1,0 +1,56 @@
+/* Program affiliate: komponen kecil yang dipakai dashboard affiliate & admin. */
+.adm-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.adm-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--adm-line);
+}
+
+.adm-bank-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--adm-line);
+  border-radius: 12px;
+  background: var(--adm-soft);
+  color: var(--adm-ink);
+}
+
+.adm-bank-card > svg {
+  color: var(--adm-gold-deep);
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.adm-bank-card__number {
+  margin: 2px 0;
+  font-family: 'Poppins', sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.adm-bank-card small,
+.adm-bank-card p {
+  color: var(--adm-muted);
+  font-size: 12px;
+}
+
+.adm-text-danger {
+  color: #b42318 !important;
+}
+
+.adm-sync-alert {
+  margin-bottom: 16px;
+}

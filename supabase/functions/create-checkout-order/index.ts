@@ -18,16 +18,29 @@ Deno.serve(async (request) => {
     const body = await request.json();
     const templateId = Number(body.templateId);
     const checkoutKey = String(body.checkoutKey || '');
+    const affiliateSlug = String(body.affiliateSlug || '').trim();
     if (!Number.isSafeInteger(templateId) || !checkoutKey) return json({ error: 'Data checkout tidak valid.' }, 400);
 
     const supabase = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'));
-    const { data: orderRows, error: orderError } = await supabase.rpc('create_checkout_order', {
-      p_template_id: templateId,
-      p_customer_name: String(body.customerName || ''),
-      p_email: String(body.email || ''),
-      p_phone: String(body.phone || ''),
-      p_checkout_key: checkoutKey,
-    });
+    const rpc = affiliateSlug ? 'create_affiliate_checkout_order' : 'create_checkout_order';
+    const args = affiliateSlug
+      ? {
+          p_affiliate_slug: affiliateSlug,
+          p_template_id: templateId,
+          p_customer_name: String(body.customerName || ''),
+          p_email: String(body.email || ''),
+          p_phone: String(body.phone || ''),
+          p_checkout_key: checkoutKey,
+        }
+      : {
+          p_template_id: templateId,
+          p_customer_name: String(body.customerName || ''),
+          p_email: String(body.email || ''),
+          p_phone: String(body.phone || ''),
+          p_checkout_key: checkoutKey,
+        };
+
+    const { data: orderRows, error: orderError } = await supabase.rpc(rpc, args);
     if (orderError || !orderRows?.[0]) return json({ error: orderError?.message || 'Pesanan tidak dapat dibuat.' }, 400);
 
     const order = orderRows[0];

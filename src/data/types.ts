@@ -30,6 +30,8 @@ export interface PageRecord {
   extraHtml?: string;
   updatedAt?: string;
   views?: number;
+  /** Affiliate pemilik halaman undangan ini (diisi saat aktivasi pesanan affiliate). */
+  ownerAffiliateId?: number | null;
 }
 
 export interface CategoryRecord {
@@ -75,6 +77,13 @@ export interface OrderRecord {
   proofUploadedAt?: string;
   invitationId?: number | null;
   activatedAt?: string;
+  /** Diisi bila pesanan berasal dari storefront affiliate. */
+  affiliateId?: number | null;
+  sellingPrice?: number;
+  basePrice?: number;
+  affiliateMargin?: number;
+  paymentTarget?: 'platform' | 'affiliate';
+  fulfilledBy?: string;
 }
 
 export interface CustomerRecord {
@@ -89,9 +98,110 @@ export interface UserRecord {
   id: number;
   name: string;
   email: string;
-  role: 'admin' | 'editor' | 'viewer';
+  role: 'admin' | 'editor' | 'viewer' | 'affiliate';
   status: 'active' | 'inactive';
   lastLogin: string;
+}
+
+export type AffiliateStatus = 'pending' | 'active' | 'suspended';
+
+export interface AffiliateRecord {
+  id: number;
+  authUserId?: string | null;
+  name: string;
+  slug: string;
+  email: string;
+  waNumber: string;
+  storefrontTitle: string;
+  storefrontDescription: string;
+  logoUrl: string;
+  bankName: string;
+  bankAccountNumber: string;
+  bankAccountHolder: string;
+  status: AffiliateStatus;
+  notes: string;
+  createdAt: string;
+  activatedAt?: string | null;
+  suspendedAt?: string | null;
+}
+
+export interface AffiliateTemplatePrice {
+  affiliateId: number;
+  templatePageId: number;
+  sellingPrice: number;
+  status: 'active' | 'inactive';
+  updatedAt?: string;
+}
+
+export interface AffiliateCommission {
+  id: number;
+  affiliateId: number;
+  orderId: string;
+  baseAmount: number;
+  sellingAmount: number;
+  marginAmount: number;
+  status: 'due' | 'invoiced' | 'paid' | 'void';
+  dueAt?: string | null;
+  paidAt?: string | null;
+  proofPath?: string | null;
+  note: string;
+  lastRemindedAt?: string | null;
+  reminderCount: number;
+  createdAt: string;
+}
+
+export interface AffiliateFinanceSummary {
+  affiliateId: number;
+  name: string;
+  slug: string;
+  status: AffiliateStatus;
+  waNumber: string;
+  orderCount: number;
+  gross: number;
+  commissionDue: number;
+  commissionPaid: number;
+  margin: number;
+}
+
+export interface AffiliateStorefrontTemplate {
+  pageId: number;
+  slug: string;
+  name: string;
+  label: string;
+  description: string;
+  thumb: string;
+  category: string | null;
+  price: number;
+  priceCompare?: number | null;
+  views: number;
+}
+
+export interface AffiliateStorefront {
+  affiliateId: number;
+  slug: string;
+  name: string;
+  storefrontTitle: string;
+  storefrontDescription: string;
+  logoUrl: string;
+  waNumber: string;
+  bankName: string;
+  bankAccountNumber: string;
+  bankAccountHolder: string;
+  templates: AffiliateStorefrontTemplate[];
+}
+
+export interface AffiliateTemplateOption {
+  pageId: number;
+  slug: string;
+  name: string;
+  label: string;
+  description: string;
+  thumb: string;
+  category: string | null;
+  sortOrder: number;
+  basePriceSet: boolean;
+  sellingPrice?: number | null;
+  priceStatus: 'active' | 'inactive';
 }
 
 export interface SettingsRecord {

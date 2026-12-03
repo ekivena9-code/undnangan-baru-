@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 const json = (body: unknown, status = 200) =>
@@ -10,6 +11,44 @@ function requireEnv(name: string): string {
   return value;
 }
 
+type OrderRow = {
+  id: string;
+  email: string;
+  customer_name: string;
+  auth_user_id: string | null;
+  invitation_id: number | null;
+  payment_status: string;
+  proof_path: string | null;
+  activated_at: string | null;
+  affiliate_id: number | null;
+  selling_price: number | null;
+  base_price: number | null;
+  affiliate_margin: number | null;
+};
+
+/** Catat komisi affiliate sekali per pesanan. Kegagalan di sini tidak boleh
+ * membatalkan aktivasi undangan yang sudah tersimpan. */
+async function ensureCommission(supabase: SupabaseClient, order: OrderRow): Promise<string | null> {
+  if (!order.affiliate_id || order.payment_status !== 'settlement') return null;
+  const { error } = await supabase.from('affiliate_commissions').upsert(
+    {
+      affiliate_id: order.affiliate_id,
+      order_id: order.id,
+      base_amount: order.base_price ?? 0,
+      selling_amount: order.selling_price ?? 0,
+      margin_amount: order.affiliate_margin ?? 0,
+      status: 'due',
+      due_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    },
+    { onConflict: 'order_id', ignoreDuplicates: true },
+  );
+  if (error) {
+    console.error('Gagal mencatat komisi affiliate:', error);
+    return error.message;
+  }
+  return null;
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return json({ error: 'Method tidak diizinkan.' }, 405);
@@ -18,8 +57,12 @@ Deno.serve(async (request) => {
     const supabase = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'));
     const token = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') || '';
     const { data: caller, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !caller.user || caller.user.app_metadata?.role !== 'admin') {
-      return json({ error: 'Hanya admin yang dapat memeriksa pembayaran.' }, 403);
+    const role = caller.user?.app_metadata?.role;
+    const callerAffiliateId = Number(caller.user?.app_metadata?.affiliate_id);
+    const isAdmin = role === 'admin';
+    const isAffiliate = role === 'affiliate' && Number.isFinite(callerAffiliateId) && callerAffiliateId > 0;
+    if (authError || !caller.user || (!isAdmin && !isAffiliate)) {
+      return json({ error: 'Hanya admin atau affiliate pemilik pesanan yang dapat memeriksa pembayaran.' }, 403);
     }
 
     const body = await request.json();
@@ -30,15 +73,23 @@ Deno.serve(async (request) => {
       return json({ error: 'Keputusan tidak dikenal.' }, 400);
     }
 
-    const { data: order, error: orderError } = await supabase
+    const { data: orderData, error: orderError } = await supabase
       .from('orders')
-      .select('id, email, customer_name, auth_user_id, invitation_id, payment_status, proof_path, activated_at')
+      .select('id, email, customer_name, auth_user_id, invitation_id, payment_status, proof_path, activated_at, affiliate_id, selling_price, base_price, affiliate_margin')
       .eq('id', orderId)
       .maybeSingle();
-    if (orderError || !order) return json({ error: 'Pesanan tidak ditemukan.' }, 404);
-    if (order.activated_at) return json({ activated: true, invitation_id: order.invitation_id });
-    // Aktivasi manual: admin mengonfirmasi dana di luar sistem (mis. pelanggan
-    // telanjur transfer tanpa mengunggah bukti), jadi syarat bukti dilewati.
+    if (orderError || !orderData) return json({ error: 'Pesanan tidak ditemukan.' }, 404);
+    const order = orderData as OrderRow;
+    if (!isAdmin && order.affiliate_id !== callerAffiliateId) {
+      return json({ error: 'Pesanan ini bukan milik toko Anda.' }, 403);
+    }
+
+    if (order.activated_at) {
+      const commissionError = await ensureCommission(supabase, order);
+      return json({ activated: true, invitation_id: order.invitation_id, commission_error: commissionError });
+    }
+    // Aktivasi manual: dana dikonfirmasi di luar sistem (mis. pelanggan telanjur
+    // transfer tanpa mengunggah bukti), jadi syarat bukti dilewati.
     const manual = action === 'activate_manual';
     if (!manual) {
       if (!order.proof_path) return json({ error: 'Pelanggan belum mengunggah bukti transfer.' }, 400);
@@ -55,7 +106,7 @@ Deno.serve(async (request) => {
       return json({ activated: false });
     }
 
-    let authUserId = order.auth_user_id as string | null;
+    let authUserId = order.auth_user_id;
     if (!authUserId) {
       const { data: created, error: createError } = await supabase.auth.admin.createUser({
         email: order.email,
@@ -73,7 +124,7 @@ Deno.serve(async (request) => {
 
     const { error: statusError } = await supabase
       .from('orders')
-      .update({ payment_status: 'settlement' })
+      .update({ payment_status: 'settlement', fulfilled_by: caller.user.id })
       .eq('id', orderId);
     if (statusError) throw statusError;
 
@@ -88,6 +139,9 @@ Deno.serve(async (request) => {
       throw new Error(activationError?.message || 'Undangan tidak dapat diaktifkan.');
     }
 
+    // Catat komisi setelah status settlement; idempoten lewat unique order_id.
+    const commissionError = await ensureCommission(supabase, { ...order, payment_status: 'settlement' });
+
     const { error: metadataError } = await supabase.auth.admin.updateUserById(authUserId, {
       app_metadata: { role: 'editor', page_id: invitationId },
       user_metadata: { full_name: order.customer_name },
@@ -97,9 +151,6 @@ Deno.serve(async (request) => {
     // Aktivasi sudah tersimpan. Kegagalan pengiriman email (mis. rate limit,
     // SMTP belum dikonfigurasi) tidak boleh membuat admin mengira pesanan gagal
     // diaktifkan.
-    // SITE_URL adalah konfigurasi eksplisit untuk domain publik. Kalau belum
-    // diisi, pakai origin permintaan (dashboard admin) supaya tautan tetap
-    // mengarah ke situs yang benar, bukan gagal diam-diam.
     const siteUrl = (Deno.env.get('SITE_URL') || request.headers.get('origin') || '').replace(/\/$/, '');
     const redirectTo = siteUrl ? `${siteUrl}/admin/activate` : undefined;
 
@@ -136,6 +187,7 @@ Deno.serve(async (request) => {
       email_sent: emailSent,
       email_error: emailError,
       activation_link: activationLink,
+      commission_error: commissionError,
     });
   } catch (error) {
     console.error(error);

@@ -5,6 +5,8 @@ export interface CheckoutInput {
   customerName: string;
   email: string;
   phone: string;
+  /** Bila diisi, pesanan dibuat untuk storefront affiliate ini. */
+  affiliateSlug?: string;
 }
 
 export interface CheckoutStatus {
@@ -14,6 +16,11 @@ export interface CheckoutStatus {
   total: number;
   customer_name: string;
   proof_path: string | null;
+  payment_target?: 'platform' | 'affiliate';
+  affiliate_id?: number | null;
+  bank_name?: string;
+  bank_account_number?: string;
+  bank_account_holder?: string;
 }
 
 export function newCheckoutKey(): string {
@@ -82,6 +89,8 @@ export interface ReviewResult {
   email_error?: string | null;
   /** Tautan pembuatan password yang dibuat tanpa email; admin meneruskannya manual. */
   activation_link?: string | null;
+  /** Kegagalan pencatatan komisi affiliate, bila ada. */
+  commission_error?: string | null;
 }
 
 /** Dipanggil admin setelah memeriksa bukti transfer dan dana masuk.

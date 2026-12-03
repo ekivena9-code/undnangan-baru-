@@ -84,7 +84,14 @@ export function CheckoutStatusPage() {
 
   const state = status ? COPY[status.payment_status] : { title: 'Memeriksa pesanan…', detail: 'Mohon tunggu sebentar.' };
   const Icon = status?.payment_status === 'settlement' ? CheckCircle2 : status?.payment_status === 'failed' || status?.payment_status === 'expired' ? XCircle : Clock3;
-  const bank = db.settings;
+  const affiliateTarget = status?.payment_target === 'affiliate';
+  const bank = affiliateTarget
+    ? {
+        bankName: status?.bank_name || '',
+        bankAccountNumber: status?.bank_account_number || '',
+        bankAccountHolder: status?.bank_account_holder || '',
+      }
+    : db.settings;
   const hasBank = Boolean(bank.bankName || bank.bankAccountNumber || bank.bankAccountHolder);
   const canUpload = status ? status.payment_status === 'unpaid' || status.payment_status === 'pending' : false;
 
@@ -99,7 +106,7 @@ export function CheckoutStatusPage() {
         {status?.activated && <p className="checkout-status__notice">Cek email untuk membuat password, lalu masuk untuk mengelola undangan.</p>}
 
         <section className="checkout-bank" aria-label="Rekening tujuan transfer">
-          <p className="checkout-bank__title"><Landmark size={16} /> Rekening tujuan transfer</p>
+          <p className="checkout-bank__title"><Landmark size={16} /> Rekening tujuan transfer{affiliateTarget && status?.customer_name ? ' penjual' : ''}</p>
           {hasBank ? (
             <>
               <strong>{bank.bankName}</strong>
@@ -114,7 +121,7 @@ export function CheckoutStatusPage() {
         {canUpload && (
           <form className="proof-form" onSubmit={upload} noValidate>
             <h2>Unggah bukti transfer</h2>
-            <p>Format gambar atau PDF, maksimal 5 MB. Bukti hanya bisa dilihat admin.</p>
+            <p>Format gambar atau PDF, maksimal 5 MB. Bukti hanya bisa dilihat penjual dan admin.</p>
             <input
               type="file"
               accept="image/*,application/pdf"
