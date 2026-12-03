@@ -29,6 +29,59 @@ function initGalleries({ root }: ClonedPageContext) {
   });
 }
 
+/**
+ * Elementor merender background slideshow (`background_background: "slideshow"`)
+ * di server, jadi markup-nya hilang dari HTML hasil clone dan hero hanya tampil
+ * sebagai lapisan kosong. Runtime ini membuat ulang slide dari data-settings dan
+ * mem-fade gambarnya bergiliran.
+ */
+function initBackgroundSlideshows({ root, cleanups }: ClonedPageContext) {
+  root.querySelectorAll<HTMLElement>('[data-settings]').forEach((element) => {
+    const settings = decodeSettings(element.getAttribute('data-settings'));
+    if (settings.background_background !== 'slideshow') return;
+
+    const gallery = Array.isArray(settings.background_slideshow_gallery)
+      ? (settings.background_slideshow_gallery as Array<{ url?: string }>)
+      : [];
+    const urls = gallery.map((item) => String(item?.url || '')).filter(Boolean);
+    if (!urls.length) return;
+    if (element.querySelector(':scope > .elementor-background-slideshow')) return;
+
+    const fade = Number(settings.background_slideshow_transition_duration) || 1500;
+    const duration = Math.max(1000, Number(settings.background_slideshow_slide_duration) || 3000);
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'elementor-background-slideshow bydreamy-bg-slideshow';
+    wrapper.style.setProperty('--bydreamy-bg-fade', `${fade}ms`);
+
+    urls.forEach((url, index) => {
+      const slide = document.createElement('div');
+      slide.className = 'elementor-background-slideshow__slide__image bydreamy-bg-slide';
+      slide.style.backgroundImage = `url("${url}")`;
+      if (index === 0) slide.classList.add('is-active');
+      wrapper.appendChild(slide);
+    });
+
+    element.insertBefore(wrapper, element.firstChild);
+
+    let interval: number | undefined;
+    if (urls.length > 1) {
+      const slides = Array.from(wrapper.children) as HTMLElement[];
+      let active = 0;
+      interval = window.setInterval(() => {
+        slides[active].classList.remove('is-active');
+        active = (active + 1) % slides.length;
+        slides[active].classList.add('is-active');
+      }, duration);
+    }
+
+    cleanups.push(() => {
+      if (interval) window.clearInterval(interval);
+      wrapper.remove();
+    });
+  });
+}
+
 function initCountdown({ root, cleanups }: ClonedPageContext) {
   const countdowns = Array.from(root.querySelectorAll<HTMLElement>('.elementor-countdown-wrapper[data-date]'));
   const tick = () => {
@@ -221,6 +274,7 @@ function initVideoWidgets({ root, cleanups }: ClonedPageContext) {
 
 export function initMedia(context: ClonedPageContext) {
   initGalleries(context);
+  initBackgroundSlideshows(context);
   initCountdown(context);
   initSwipers(context);
   initVideoWidgets(context);

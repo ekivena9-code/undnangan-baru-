@@ -2,8 +2,8 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const exe = 'C:\\Users\\PC - SIGAMPANG\\AppData\\Local\\ms-playwright\\chromium-1255\\chrome-win64\\chrome.exe';
-const base = 'http://localhost:3000';
+const exe = 'C:\\Users\\PC - SIGAMPANG\\AppData\\Local\\ms-playwright\\chromium-1248\\chrome-win64\\chrome.exe';
+const base = process.env.QA_BASE ?? 'http://localhost:3000';
 const root = path.resolve(import.meta.dirname, '..');
 const outDir = path.join(root, 'capture', 'qa');
 fs.mkdirSync(outDir, { recursive: true });

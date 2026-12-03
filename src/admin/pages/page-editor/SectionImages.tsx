@@ -1,7 +1,8 @@
-import { ExternalLink, Film, Image as ImageIcon, Images, Music, RotateCcw } from 'lucide-react';
+import { ExternalLink, Film, Image as ImageIcon, Images, Music, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { MediaRole, PageImageGroup } from '../../../utils/pageAssets';
 import { assetUrl } from '../../../utils/assetUrl';
+import { isHiddenImageOverride } from '../../../utils/imageOverrides';
 import { parseVideoLink } from '../../../utils/mediaLink';
 
 interface SectionImagesProps {
@@ -12,6 +13,8 @@ interface SectionImagesProps {
   onUpload: (group: PageImageGroup) => void;
   /** Buka pustaka Media untuk memakai aset yang sudah pernah diunggah. */
   onPick: (group: PageImageGroup) => void;
+  /** Hapus gambar dari undangan (bisa dipulihkan). */
+  onDelete: (group: PageImageGroup) => void;
   onVideoUrlChange: (group: PageImageGroup, url: string) => void;
   onReset: (group: PageImageGroup) => void;
 }
@@ -28,6 +31,15 @@ const ROLE_LABEL: Partial<Record<MediaRole, string>> = {
 
 function replacementOf(group: PageImageGroup, resolved: Record<string, string>): string {
   return group.urls.map((url) => resolved[url]).find(Boolean) || '';
+}
+
+/** Nilai override mentah (URL baru, token media, atau penanda gambar dihapus). */
+function overrideOf(group: PageImageGroup, overrides: Record<string, string>): string {
+  return group.urls.map((url) => overrides[url]).find(Boolean) || '';
+}
+
+function isHidden(group: PageImageGroup, overrides: Record<string, string>): boolean {
+  return isHiddenImageOverride(overrideOf(group, overrides));
 }
 
 function shortUrl(url: string): string {
@@ -47,27 +59,42 @@ function providerLabel(group: PageImageGroup): string {
 function Actions({
   group,
   replacement,
+  hidden,
   onUpload,
   onPick,
+  onDelete,
   onReset,
 }: {
   group: PageImageGroup;
   replacement: string;
+  hidden?: boolean;
   onUpload: (group: PageImageGroup) => void;
   onPick: (group: PageImageGroup) => void;
+  onDelete?: (group: PageImageGroup) => void;
   onReset: (group: PageImageGroup) => void;
 }) {
   const noun = group.kind === 'video' ? 'video' : group.kind === 'audio' ? 'musik' : 'gambar';
+  const name = group.label || group.name;
   return (
     <div className="adm-section-image__actions">
       <button type="button" onClick={() => onUpload(group)} title={`Unggah ${noun} baru dari komputer`}>
         {replacement ? 'Ganti lagi' : 'Ganti'}
       </button>
-      <button type="button" aria-label={`Pilih ${group.label || group.name} dari Media`} title="Pilih dari Media" onClick={() => onPick(group)}>
+      <button type="button" aria-label={`Pilih ${name} dari Media`} title="Pilih dari Media" onClick={() => onPick(group)}>
         <Images size={11} />
       </button>
-      {replacement && (
-        <button type="button" aria-label={`Reset ${group.label || group.name}`} onClick={() => onReset(group)}>
+      {onDelete &&
+        (hidden ? (
+          <button type="button" aria-label={`Pulihkan ${name}`} title="Pulihkan gambar ini" onClick={() => onReset(group)}>
+            <RotateCcw size={11} />
+          </button>
+        ) : (
+          <button type="button" aria-label={`Hapus ${name}`} title="Hapus gambar dari undangan" onClick={() => onDelete(group)}>
+            <Trash2 size={11} />
+          </button>
+        ))}
+      {replacement && !hidden && (
+        <button type="button" aria-label={`Reset ${name}`} title="Kembalikan ke gambar asli" onClick={() => onReset(group)}>
           <RotateCcw size={11} />
         </button>
       )}
@@ -78,27 +105,41 @@ function Actions({
 function ImageCard({
   group,
   replacement,
+  hidden,
   onUpload,
   onPick,
+  onDelete,
   onReset,
 }: {
   group: PageImageGroup;
   replacement: string;
+  hidden: boolean;
   onUpload: (group: PageImageGroup) => void;
   onPick: (group: PageImageGroup) => void;
+  onDelete: (group: PageImageGroup) => void;
   onReset: (group: PageImageGroup) => void;
 }) {
+  const cls = ['adm-section-image', replacement ? 'is-changed' : '', hidden ? 'is-hidden' : ''].filter(Boolean).join(' ');
   return (
-    <figure className={`adm-section-image ${replacement ? 'is-changed' : ''}`}>
+    <figure className={cls}>
       <span className="adm-section-image__preview">
         <img src={assetUrl(replacement || group.preview)} alt={group.label || group.name} loading="lazy" />
         {replacement && <span className="adm-section-image__flag">Diganti</span>}
+        {hidden && <span className="adm-section-image__flag adm-section-image__flag--hidden">Dihapus</span>}
         {group.role && ROLE_LABEL[group.role] && (
           <span className="adm-section-image__role">{ROLE_LABEL[group.role]}</span>
         )}
       </span>
       <figcaption title={`${group.label || group.name} · ${group.name}`}>{group.label || group.name}</figcaption>
-      <Actions group={group} replacement={replacement} onUpload={onUpload} onPick={onPick} onReset={onReset} />
+      <Actions
+        group={group}
+        replacement={replacement}
+        hidden={hidden}
+        onUpload={onUpload}
+        onPick={onPick}
+        onDelete={onDelete}
+        onReset={onReset}
+      />
     </figure>
   );
 }
@@ -106,15 +147,19 @@ function ImageCard({
 function VideoCard({
   group,
   replacement,
+  hidden,
   onUpload,
   onPick,
+  onDelete,
   onVideoUrlChange,
   onReset,
 }: {
   group: PageImageGroup;
   replacement: string;
+  hidden: boolean;
   onUpload: (group: PageImageGroup) => void;
   onPick: (group: PageImageGroup) => void;
+  onDelete: (group: PageImageGroup) => void;
   onVideoUrlChange: (group: PageImageGroup, url: string) => void;
   onReset: (group: PageImageGroup) => void;
 }) {
@@ -136,7 +181,7 @@ function VideoCard({
   const previewUrl = previewLink?.thumbnail || group.preview;
 
   return (
-    <article className={`adm-section-media ${replacement ? 'is-changed' : ''}`}>
+    <article className={['adm-section-media', replacement ? 'is-changed' : '', hidden ? 'is-hidden' : ''].filter(Boolean).join(' ')}>
       <div className="adm-section-media__preview">
         {previewUrl ? (
           <img src={assetUrl(previewUrl)} alt={group.label || group.name} loading="lazy" />
@@ -147,6 +192,7 @@ function VideoCard({
         )}
         <span className="adm-section-media__badge">{providerLabel(group)}</span>
         {replacement && <span className="adm-section-image__flag">Diganti</span>}
+        {hidden && <span className="adm-section-image__flag adm-section-image__flag--hidden">Dihapus</span>}
       </div>
       <div className="adm-section-media__body">
         <strong>{group.label || group.name}</strong>
@@ -189,7 +235,15 @@ function VideoCard({
             )}
           </label>
         )}
-        <Actions group={group} replacement={replacement} onUpload={onUpload} onPick={onPick} onReset={onReset} />
+        <Actions
+          group={group}
+          replacement={replacement}
+          hidden={hidden}
+          onUpload={onUpload}
+          onPick={onPick}
+          onDelete={onDelete}
+          onReset={onReset}
+        />
       </div>
     </article>
   );
@@ -225,8 +279,11 @@ function AudioCard({
   );
 }
 
-export function SectionImages({ groups, resolved, overrides, onUpload, onPick, onVideoUrlChange, onReset }: SectionImagesProps) {
-  const changed = groups.filter((group) => group.urls.some((url) => overrides[url])).length;
+export function SectionImages({ groups, resolved, overrides, onUpload, onPick, onDelete, onVideoUrlChange, onReset }: SectionImagesProps) {
+  const replaced = groups.filter((group) =>
+    group.urls.some((url) => overrides[url] && !isHiddenImageOverride(overrides[url])),
+  ).length;
+  const removed = groups.filter((group) => isHidden(group, overrides)).length;
   const images = groups.filter((group) => (group.kind || 'image') === 'image');
   const videos = groups.filter((group) => group.kind === 'video');
   const audios = groups.filter((group) => group.kind === 'audio');
@@ -246,7 +303,8 @@ export function SectionImages({ groups, resolved, overrides, onUpload, onPick, o
           {images.length > 0 ? ` · ${images.length} gambar` : ''}
           {videos.length > 0 ? ` · ${videos.length} video` : ''}
           {audios.length > 0 ? ` · ${audios.length} musik` : ''}
-          {changed > 0 ? ` · ${changed} diganti` : ''}
+          {replaced > 0 ? ` · ${replaced} diganti` : ''}
+          {removed > 0 ? ` · ${removed} dihapus` : ''}
         </span>
       </div>
 
@@ -257,8 +315,10 @@ export function SectionImages({ groups, resolved, overrides, onUpload, onPick, o
               key={group.id}
               group={group}
               replacement={replacementOf(group, resolved)}
+              hidden={isHidden(group, overrides)}
               onUpload={onUpload}
               onPick={onPick}
+              onDelete={onDelete}
               onReset={onReset}
             />
           ))}
@@ -276,8 +336,10 @@ export function SectionImages({ groups, resolved, overrides, onUpload, onPick, o
                 key={group.id}
                 group={group}
                 replacement={replacementOf(group, resolved)}
+                hidden={isHidden(group, overrides)}
                 onUpload={onUpload}
                 onPick={onPick}
+                onDelete={onDelete}
                 onVideoUrlChange={onVideoUrlChange}
                 onReset={onReset}
               />
@@ -320,8 +382,10 @@ export function SectionImages({ groups, resolved, overrides, onUpload, onPick, o
                 key={group.id}
                 group={group}
                 replacement={replacementOf(group, resolved)}
+                hidden={isHidden(group, overrides)}
                 onUpload={onUpload}
                 onPick={onPick}
+                onDelete={onDelete}
                 onReset={onReset}
               />
             ))}

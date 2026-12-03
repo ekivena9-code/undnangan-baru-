@@ -132,6 +132,8 @@ export function PageEditorPage() {
               setHidden={editor.setHidden}
               overrides={editor.overrides}
               setOverrides={editor.setOverrides}
+              fontOverrides={editor.fontOverrides}
+              setFontOverrides={editor.setFontOverrides}
               linkOverrides={editor.linkOverrides}
               setLinkOverrides={editor.setLinkOverrides}
               media={db.media}

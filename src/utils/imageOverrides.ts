@@ -3,8 +3,20 @@ import { mediaRefId } from './mediaRef';
 export type ImageOverrideMap = Record<string, string>;
 
 /**
+ * Nilai penanda saat admin menghapus (menyembunyikan) sebuah gambar dari
+ * undangan. Dipakai sebagai nilai override agar tersimpan bersama map lain,
+ * namun diabaikan saat mengganti URL dan ditangani di sisi render.
+ */
+export const HIDDEN_IMAGE_VALUE = '__hidden__';
+
+export function isHiddenImageOverride(value: string | undefined): boolean {
+  return value === HIDDEN_IMAGE_VALUE;
+}
+
+/**
  * Nilai override boleh berupa URL langsung atau token `media:<id>` agar aset
- * unggahan hanya disimpan sekali di Media.
+ * unggahan hanya disimpan sekali di Media. Nilai penanda gambar tersembunyi
+ * dilewati karena bukan URL.
  */
 export function resolveImageOverrides(
   overrides: ImageOverrideMap | undefined,
@@ -14,7 +26,7 @@ export function resolveImageOverrides(
   const byId = new Map((media || []).map((item) => [item.id, item.url]));
   const resolved: ImageOverrideMap = {};
   Object.entries(overrides).forEach(([from, to]) => {
-    if (!from || !to) return;
+    if (!from || !to || isHiddenImageOverride(to)) return;
     const id = mediaRefId(to);
     if (id !== null) {
       const url = byId.get(id);
@@ -33,7 +45,9 @@ export function resolveImageOverrides(
  */
 export function applyImageOverrides(markup: string, overrides?: ImageOverrideMap): string {
   if (!overrides) return markup;
-  const entries = Object.entries(overrides).filter(([from, to]) => from && to && from !== to);
+  const entries = Object.entries(overrides).filter(
+    ([from, to]) => from && to && from !== to && !isHiddenImageOverride(to),
+  );
   if (!entries.length) return markup;
 
   let output = markup;

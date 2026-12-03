@@ -145,6 +145,18 @@ body.cloned-body {
   pointer-events: none;
 }
 
+/* Background slideshow hero dibuat ulang oleh runtime (lihat media.ts). */
+.bydreamy-cloned .bydreamy-bg-slideshow .bydreamy-bg-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--bydreamy-bg-fade, 1500ms) ease-in-out;
+}
+
+.bydreamy-cloned .bydreamy-bg-slideshow .bydreamy-bg-slide.is-active {
+  opacity: 1;
+}
+
 /* Widget gambar bergaya garis pemisah (`.divider`) di CSS Elementor dipaksa
    melebar (mis. `width:150%`) di dalam kontainer `overflow:hidden`, sehingga sisi
    kiri-kanan gambar terpotong. Saat admin mengganti ornamen garis itu dengan foto,

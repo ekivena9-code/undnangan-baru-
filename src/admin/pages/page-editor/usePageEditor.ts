@@ -31,6 +31,7 @@ export function usePageEditor({ page, isNew, navigate }: PageEditorOptions) {
   const [draft, setDraft] = useState<PageDraft>(() => (page ? draftFromPage(page) : { ...emptyDraft }));
   const [hidden, setHidden] = useState<string[]>(page?.hiddenSectionIds || []);
   const [overrides, setOverrides] = useState<Record<string, string>>(page?.textOverrides || {});
+  const [fontOverrides, setFontOverrides] = useState<Record<string, string>>(page?.fontOverrides || {});
   const [imageOverrides, setImageOverrides] = useState<Record<string, string>>(page?.imageOverrides || {});
   const [linkOverrides, setLinkOverrides] = useState<Record<string, string>>(page?.linkOverrides || {});
   const [extraHtml, setExtraHtml] = useState(page?.extraHtml || '');
@@ -43,6 +44,7 @@ export function usePageEditor({ page, isNew, navigate }: PageEditorOptions) {
     setDraft(draftFromPage(page));
     setHidden(page.hiddenSectionIds || []);
     setOverrides(page.textOverrides || {});
+    setFontOverrides(page.fontOverrides || {});
     setImageOverrides(page.imageOverrides || {});
     setLinkOverrides(page.linkOverrides || {});
     setExtraHtml(page.extraHtml || '');
@@ -97,6 +99,7 @@ export function usePageEditor({ page, isNew, navigate }: PageEditorOptions) {
       order: Number(draft.order) || 0,
       hiddenSectionIds: hidden,
       textOverrides: overrides,
+      fontOverrides,
       imageOverrides,
       linkOverrides,
       extraHtml,
@@ -113,6 +116,8 @@ export function usePageEditor({ page, isNew, navigate }: PageEditorOptions) {
     setHidden,
     overrides,
     setOverrides,
+    fontOverrides,
+    setFontOverrides,
     imageOverrides,
     setImageOverrides,
     linkOverrides,

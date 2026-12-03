@@ -33,6 +33,7 @@ export function createPage(input: Partial<PageRecord>): PageRecord {
         : '<div style="padding:80px 24px;text-align:center;font-family:Poppins,sans-serif"><h1>Halaman Baru</h1><p>Edit konten halaman ini dari dashboard admin.</p></div>',
     hiddenSectionIds: [...(input.hiddenSectionIds || [])],
     textOverrides: { ...(input.textOverrides || {}) },
+    fontOverrides: { ...(input.fontOverrides || {}) },
     imageOverrides: { ...(input.imageOverrides || {}) },
     linkOverrides: { ...(input.linkOverrides || {}) },
     extraHtml: input.extraHtml,

@@ -1,5 +1,6 @@
 import type { Database, MediaRecord } from '../../data/types';
 import { mediaRefId } from '../../utils/mediaRef';
+import { mediaFontId } from '../../utils/mediaFont';
 import { persistPreparedImage, prepareImageFile } from '../../utils/imageFile';
 import { isSupabaseConfigured, uploadAsset } from '../supabase';
 import { setDatabase, stamp } from './persistence';
@@ -171,6 +172,10 @@ export function collectMediaUsage(db: Database): Map<number, string[]> {
     const where = `Halaman: ${page.label}`;
     mark(page.thumb, `${where} — thumbnail`);
     Object.values(page.imageOverrides || {}).forEach((value) => mark(value, `${where} — gambar`));
+    Object.values(page.fontOverrides || {}).forEach((value) => {
+      const fontId = mediaFontId(value);
+      if (fontId !== undefined) record(fontId, `${where} — font`);
+    });
     markMarkup(page.contentHtml, `${where} — konten`);
     markMarkup(page.extraHtml, `${where} — HTML tambahan`);
   });

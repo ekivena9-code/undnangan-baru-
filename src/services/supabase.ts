@@ -82,6 +82,7 @@ function pageFromRow(row: Row): PageRecord {
     kind: str(row.kind, 'page') as PageRecord['kind'],
     hiddenSectionIds: Array.isArray(row.hidden_section_ids) ? (row.hidden_section_ids as string[]) : [],
     textOverrides: mapRecord(row.text_overrides),
+    fontOverrides: mapRecord(row.font_overrides),
     imageOverrides: mapRecord(row.image_overrides),
     linkOverrides: mapRecord(row.link_overrides),
     updatedAt: row.updated_at == null ? undefined : str(row.updated_at),
@@ -239,6 +240,7 @@ export function toSitePayload(db: Database) {
       content_html: page.contentHtml ?? null,
       hidden_section_ids: page.hiddenSectionIds ?? [],
       text_overrides: page.textOverrides ?? {},
+      font_overrides: page.fontOverrides ?? {},
       image_overrides: page.imageOverrides ?? {},
       link_overrides: page.linkOverrides ?? {},
       extra_html: page.extraHtml ?? null,
@@ -467,9 +469,34 @@ export async function saveDatabase(db: Database): Promise<void> {
  * berhak atas halaman miliknya, dan aman dipanggil admin juga.
  */
 export async function saveInvitationPage(pageId: number, patch: Record<string, unknown>): Promise<void> {
-  if (!supabase) return;
+  const expectedFonts = mapRecord(patch.font_overrides);
+  if (!supabase) {
+    if (Object.keys(expectedFonts).length) {
+      throw new Error('Font belum tersimpan. Supabase belum dikonfigurasi pada aplikasi ini.');
+    }
+    return;
+  }
   const { error } = await supabase.rpc('update_invitation_page', { target: pageId, patch });
   if (error) throw new Error(error.message);
+
+  if (Object.keys(expectedFonts).length) {
+    const { data, error: verifyError } = await supabase
+      .from('pages')
+      .select('font_overrides')
+      .eq('id', pageId)
+      .maybeSingle();
+    if (verifyError || !data) {
+      throw new Error('Font belum tersimpan di Supabase. Pastikan migrasi font_overrides sudah diterapkan.');
+    }
+
+    const storedFonts = mapRecord(data.font_overrides);
+    const matches =
+      Object.keys(expectedFonts).length === Object.keys(storedFonts).length &&
+      Object.entries(expectedFonts).every(([id, font]) => storedFonts[id] === font);
+    if (!matches) {
+      throw new Error('Font belum tersimpan di Supabase. Pastikan migrasi font_overrides sudah diterapkan.');
+    }
+  }
 }
 
 /** Unggah berkas ke bucket `assets` dan kembalikan URL publiknya. */

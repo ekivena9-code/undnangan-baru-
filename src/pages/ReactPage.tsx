@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ComponentType } from 'react';
+import { Suspense, useEffect, useMemo, useRef, type ComponentType } from 'react';
 import { useActivateClonedPage } from '../hooks/useActivateClonedPage';
 import { usePageStylesheet } from '../hooks/usePageStylesheet';
 import type { PageRecord } from '../data/types';
@@ -40,16 +40,20 @@ export function ReactPage({ page, Markup }: ReactPageProps) {
     };
   }, [page.id]);
 
+  const loader = (
+    <div className="bydreamy-loader">
+      <img src={assetUrl('/wp-content/uploads/2026/02/Logo-Invite-Me-150x150.webp')} alt="bydreamy" />
+      <span>Menyiapkan undangan…</span>
+    </div>
+  );
+
   return (
     <div className="bydreamy-cloned-shell">
-      {!cssReady && (
-        <div className="bydreamy-loader">
-          <img src={assetUrl('/wp-content/uploads/2026/02/Logo-Invite-Me-150x150.webp')} alt="bydreamy" />
-          <span>Menyiapkan undangan…</span>
-        </div>
-      )}
+      {!cssReady && loader}
       <div ref={rootRef} className="bydreamy-cloned" data-page-id={page.id}>
-        <Markup rewrite={rewrite} />
+        <Suspense fallback={loader}>
+          <Markup rewrite={rewrite} />
+        </Suspense>
         {page.extraHtml && <div dangerouslySetInnerHTML={{ __html: rewrite(page.extraHtml) }} />}
       </div>
     </div>

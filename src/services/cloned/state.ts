@@ -1,7 +1,75 @@
 import { decodeHtmlEntities } from '../../utils/html';
-import type { ClonedPageContext } from './types';
+import { isHiddenImageOverride } from '../../utils/imageOverrides';
+import type { Cleanup, ClonedPageContext } from './types';
 
 const COUNTDOWN_PREFIX = 'countdown::';
+
+/** Normalisasi referensi aset: buang query/hash, escape slash JSON, dan varian ukuran. */
+function normalizeAssetRef(value: string): string {
+  return value
+    .replace(/\\\//g, '/')
+    .split('?')[0]
+    .split('#')[0]
+    .replace(/-\d+x\d+(?=\.[a-z0-9]+$)/i, '');
+}
+
+function assetRefsOf(element: HTMLElement): string[] {
+  const refs: string[] = [];
+  ['src', 'data-src', 'data-thumbnail', 'srcset', 'style', 'data-settings'].forEach((attr) => {
+    const value = element.getAttribute(attr);
+    if (value) refs.push(value);
+  });
+  return refs;
+}
+
+/** Elemen yang disembunyikan saat gambarnya dihapus (kartu galeri, slide, atau widget gambar). */
+function imageHideTarget(element: HTMLElement): HTMLElement {
+  return (
+    element.closest<HTMLElement>('.e-gallery-item, .elementor-image-carousel-item, .swiper-slide') ||
+    element.closest<HTMLElement>('.elementor-widget-image, figure, picture') ||
+    element
+  );
+}
+
+/** Sembunyikan gambar yang dihapus admin: <img> dihilangkan, background dikosongkan. */
+function hideImageRefs(root: HTMLElement, keys: string[], cleanups: Cleanup[]) {
+  const normalizedKeys = keys.map(normalizeAssetRef).filter(Boolean);
+  if (!normalizedKeys.length) return;
+  const matches = (value: string) => {
+    const normalized = normalizeAssetRef(value);
+    return normalizedKeys.some((key) => normalized.includes(key));
+  };
+
+  root.querySelectorAll<HTMLElement>('img, source, [data-thumbnail], [style], [data-settings]').forEach((element) => {
+    if (!assetRefsOf(element).some(matches)) return;
+    const tag = element.tagName;
+    const videoWidget = element.closest<HTMLElement>('.elementor-widget-video');
+    if (videoWidget) {
+      // Widget video (YouTube/Vimeo/file) tidak punya <img>: sembunyikan
+      // seluruh widget-nya, bukan sekadar mengosongkan background.
+      const previous = videoWidget.style.display;
+      videoWidget.style.display = 'none';
+      cleanups.push(() => {
+        videoWidget.style.display = previous;
+      });
+      return;
+    }
+    if ((tag !== 'IMG' && tag !== 'SOURCE') && (element.hasAttribute('style') || element.hasAttribute('data-settings'))) {
+      const previous = element.style.backgroundImage;
+      element.style.setProperty('background-image', 'none', 'important');
+      cleanups.push(() => {
+        element.style.backgroundImage = previous;
+      });
+      return;
+    }
+    const target = imageHideTarget(element);
+    const previous = target.style.display;
+    target.style.display = 'none';
+    cleanups.push(() => {
+      target.style.display = previous;
+    });
+  });
+}
 
 function textTarget(root: HTMLElement, key: string): HTMLElement | null {
   const separator = key.indexOf('::path:');
@@ -30,6 +98,58 @@ function resolveTextTarget(root: HTMLElement, id: string): HTMLElement | null {
     widget.querySelector<HTMLElement>('.elementor-widget-container') ||
     widget
   );
+}
+
+function fontXHeightRatio(fontFamily: string): number {
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) return 0.5;
+  context.font = `100px ${fontFamily}`;
+  const height = context.measureText('x').actualBoundingBoxAscent;
+  return height > 0 ? height / 100 : 0.5;
+}
+
+function applyFontOverride(target: HTMLElement, font: string, cleanups: Cleanup[]) {
+  const originalStyle = getComputedStyle(target);
+  const originalFamily = originalStyle.fontFamily;
+  const originalSize = Number.parseFloat(originalStyle.fontSize);
+  const previousFamily = target.style.fontFamily;
+  const previousSizeAdjust = target.style.fontSizeAdjust;
+  const previousFontSize = target.style.getPropertyValue('font-size');
+  const previousFontSizePriority = target.style.getPropertyPriority('font-size');
+  let active = true;
+
+  void Promise.all([
+    document.fonts.load(`100px ${originalFamily}`),
+    document.fonts.load(`100px ${font}`),
+  ])
+    .catch(() => [])
+    .then(() => {
+      if (!active) return;
+      const originalRatio = fontXHeightRatio(originalFamily);
+      if (CSS.supports('font-size-adjust: 0.5')) {
+        target.style.fontSizeAdjust = String(originalRatio);
+        target.style.fontFamily = font;
+        return;
+      }
+
+      const selectedRatio = fontXHeightRatio(font);
+      if (originalSize > 0 && selectedRatio > 0) {
+        target.style.setProperty(
+          'font-size',
+          `${(originalSize * originalRatio) / selectedRatio}px`,
+          'important',
+        );
+      }
+      target.style.fontFamily = font;
+    });
+
+  cleanups.push(() => {
+    active = false;
+    target.style.fontFamily = previousFamily;
+    target.style.fontSizeAdjust = previousSizeAdjust;
+    if (previousFontSize) target.style.setProperty('font-size', previousFontSize, previousFontSizePriority);
+    else target.style.removeProperty('font-size');
+  });
 }
 
 function setTextPreservingChildElements(target: HTMLElement, text: string) {
@@ -111,6 +231,11 @@ export function applyPageState({ page, root, cleanups }: ClonedPageContext) {
       });
     });
 
+  const hiddenImageKeys = Object.entries(page.imageOverrides || {})
+    .filter(([, value]) => isHiddenImageOverride(value))
+    .map(([key]) => key);
+  hideImageRefs(root, hiddenImageKeys, cleanups);
+
   Object.entries(page.textOverrides || {})
     .filter(([id]) => id.startsWith('custom::'))
     .forEach(([id, text]) => {
@@ -121,6 +246,8 @@ export function applyPageState({ page, root, cleanups }: ClonedPageContext) {
       paragraph.className = 'adm-custom-text';
       paragraph.textContent = text;
       section.appendChild(paragraph);
+      const font = page.fontOverrides?.[id];
+      if (font) applyFontOverride(paragraph, font, cleanups);
       cleanups.push(() => paragraph.remove());
     });
 
@@ -132,6 +259,13 @@ export function applyPageState({ page, root, cleanups }: ClonedPageContext) {
     if (id.includes('::path:')) setTextPreservingChildElements(target, text);
     else target.textContent = text;
     cleanups.push(restore);
+  });
+
+  Object.entries(page.fontOverrides || {}).forEach(([id, font]) => {
+    if (!font) return;
+    const target = resolveTextTarget(root, id);
+    if (!target) return;
+    applyFontOverride(target, font, cleanups);
   });
 
   Object.entries(page.linkOverrides || {}).forEach(([from, to]) => {

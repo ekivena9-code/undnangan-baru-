@@ -9,6 +9,8 @@ import { CatalogPage } from './pages/CatalogPage';
 import { HomePage } from './pages/HomePage';
 import { DigitalGuestbookPage } from './pages/DigitalGuestbookPage';
 import { ContactUsPage } from './pages/ContactUsPage';
+import { reactTemplateMarkups } from './pages/reactTemplates';
+import { ReactPage } from './pages/ReactPage';
 import { TemplateDetailPage } from './pages/TemplateDetailPage';
 import { AboutPage } from './pages/AboutPage';
 import { ShareWaPage } from './pages/ShareWaPage';
@@ -19,6 +21,8 @@ import { NotFoundPage } from './components/site/NotFoundPage';
 import { AdminApp } from './admin/AdminApp';
 import { useDatabase } from './services/store';
 import { canonicalPath, isAdminPath } from './utils/route';
+import { assetUrl } from './utils/assetUrl';
+import { mediaFontFamilyName } from './utils/mediaFont';
 
 /**
  * Every cloned WordPress page is served on its original route so the design,
@@ -83,6 +87,12 @@ function CloneRoutes() {
         </SiteChrome>
       );
     }
+    // Template undangan demo dirender React; tampilan, struktur dan UX tetap
+    // sama karena kelas Elementor dan stylesheet halamannya dipakai apa adanya.
+    const TemplateMarkup = reactTemplateMarkups[page.slug];
+    if (TemplateMarkup) {
+      return <ReactPage key={page.id} page={page} Markup={TemplateMarkup} />;
+    }
   }
   return <ClonedPage key={page.id} pageId={page.id} />;
 }
@@ -95,9 +105,31 @@ function ScrollToTop() {
   return null;
 }
 
+function MediaFonts() {
+  const db = useDatabase();
+
+  useEffect(() => {
+    const fonts = db.media.filter((item) => item.type === 'font' && item.url);
+    if (!fonts.length) return;
+
+    const style = document.createElement('style');
+    style.textContent = fonts
+      .map(
+        (font) =>
+          `@font-face{font-family:'${mediaFontFamilyName(font.id)}';src:url('${assetUrl(font.url).replace(/'/g, '%27')}');font-display:swap;}`,
+      )
+      .join('\n');
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, [db.media]);
+
+  return null;
+}
+
 export function App() {
   return (
     <>
+      <MediaFonts />
       <ScrollToTop />
       <SeoManager />
       <Routes>

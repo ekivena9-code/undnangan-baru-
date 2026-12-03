@@ -22,6 +22,8 @@ export interface PageRecord {
   contentHtml?: string;
   hiddenSectionIds?: string[];
   textOverrides?: Record<string, string>;
+  /** Override font per teks (id heading -> nilai CSS font-family). */
+  fontOverrides?: Record<string, string>;
   imageOverrides?: Record<string, string>;
   /** Override tautan (href asli -> href baru) pada section katalog. */
   linkOverrides?: Record<string, string>;

@@ -2,7 +2,8 @@ import { Eye, EyeOff, Image as ImageIcon, Plus, RotateCcw, Trash2 } from 'lucide
 import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { MediaRecord } from '../../../data/types';
 import { uploadImageToMedia, uploadMediaToMedia } from '../../../services/store';
-import { resolveImageOverrides } from '../../../utils/imageOverrides';
+import { HIDDEN_IMAGE_VALUE, resolveImageOverrides } from '../../../utils/imageOverrides';
+import { mediaFontFamily, mediaFontFamilyName } from '../../../utils/mediaFont';
 import type { PageImageGroup } from '../../../utils/pageAssets';
 import { MediaPicker } from '../../ui';
 import { SectionImages } from './SectionImages';
@@ -15,6 +16,8 @@ interface SectionsTabProps {
   setHidden: Dispatch<SetStateAction<string[]>>;
   overrides: Record<string, string>;
   setOverrides: Dispatch<SetStateAction<Record<string, string>>>;
+  fontOverrides: Record<string, string>;
+  setFontOverrides: Dispatch<SetStateAction<Record<string, string>>>;
   linkOverrides: Record<string, string>;
   setLinkOverrides: Dispatch<SetStateAction<Record<string, string>>>;
   media: MediaRecord[];
@@ -28,6 +31,18 @@ const CUSTOM_PREFIX = 'custom::';
 const COUNTDOWN_PREFIX = 'countdown::';
 const COUNTDOWN_TIME_ZONE = 'Asia/Jakarta';
 const HEADING_GROUP_ORDER = ['gift-accounts', 'gift-confirmation', 'gift-delivery', 'gift-recommendations'];
+
+/** Font Google yang sudah dimuat di index.html; nilai = CSS font-family. */
+const FONT_OPTIONS: { label: string; value: string }[] = [
+  { label: 'Bawaan template', value: '' },
+  { label: 'Playfair Display', value: '"Playfair Display", serif' },
+  { label: 'Cormorant Garamond', value: '"Cormorant Garamond", serif' },
+  { label: 'Cinzel', value: '"Cinzel", serif' },
+  { label: 'Montserrat', value: 'Montserrat, sans-serif' },
+  { label: 'Poppins', value: 'Poppins, sans-serif' },
+  { label: 'Great Vibes', value: '"Great Vibes", cursive' },
+  { label: 'Alex Brush', value: '"Alex Brush", cursive' },
+];
 
 function countdownInputValue(timestamp: number): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -97,6 +112,8 @@ export function SectionsTab({
   setHidden,
   overrides,
   setOverrides,
+  fontOverrides,
+  setFontOverrides,
   linkOverrides,
   setLinkOverrides,
   media,
@@ -129,6 +146,12 @@ export function SectionsTab({
       const next = { ...current };
       if (heading.id.startsWith(CUSTOM_PREFIX)) delete next[heading.id];
       else next[`${HIDDEN_PREFIX}${heading.id}`] = '';
+      return next;
+    });
+    setFontOverrides((current) => {
+      if (!current[heading.id]) return current;
+      const next = { ...current };
+      delete next[heading.id];
       return next;
     });
   };
@@ -195,6 +218,17 @@ export function SectionsTab({
     });
   };
 
+  /** Hapus gambar dari undangan dengan menandainya tersembunyi (bisa dipulihkan). */
+  const hideImage = (group: PageImageGroup) => {
+    setImageOverrides((current) => {
+      const next = { ...current };
+      group.urls.forEach((key) => {
+        next[key] = HIDDEN_IMAGE_VALUE;
+      });
+      return next;
+    });
+  };
+
   const setVideoUrl = (group: PageImageGroup, url: string) => {
     if (url === group.urls[0]) reset(group);
     else assign(group, url);
@@ -252,6 +286,37 @@ export function SectionsTab({
               <label className="adm-mini-field__body">
                 <span className="adm-mini-field__head">
                   <em>{label}</em>
+                  <select
+                    className="adm-mini-field__font"
+                    title="Ganti font teks ini"
+                    value={fontOverrides[heading.id] ?? ''}
+                    style={{ fontFamily: fontOverrides[heading.id] || undefined }}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setFontOverrides((state) => {
+                        const next = { ...state };
+                        if (value) next[heading.id] = value;
+                        else delete next[heading.id];
+                        return next;
+                      });
+                    }}
+                  >
+                    {FONT_OPTIONS.map((font) => (
+                      <option key={font.label} value={font.value} style={{ fontFamily: font.value || undefined }}>
+                        {font.label}
+                      </option>
+                    ))}
+                    {media
+                      .filter((font) => font.type === 'font' && font.url)
+                      .map((font) => {
+                        const value = mediaFontFamily(font.id);
+                        return (
+                          <option key={mediaFontFamilyName(font.id)} value={value} style={{ fontFamily: value }}>
+                            {font.name}
+                          </option>
+                        );
+                      })}
+                  </select>
                 </span>
                 <textarea
                   rows={1}
@@ -391,6 +456,7 @@ export function SectionsTab({
                 overrides={imageOverrides}
                 onUpload={openUpload}
                 onPick={setTarget}
+                onDelete={hideImage}
                 onVideoUrlChange={setVideoUrl}
                 onReset={reset}
               />

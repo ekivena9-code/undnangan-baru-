@@ -48,6 +48,17 @@ const ATTR_NAMES = {
   allowfullscreen: 'allowFullScreen',
   autoplay: 'autoPlay',
   playsinline: 'playsInline',
+  novalidate: 'noValidate',
+  'xml:lang': 'xmlLang',
+  'xml:space': 'xmlSpace',
+  'xmlns:xlink': 'xmlnsXlink',
+  'xlink:href': 'xlinkHref',
+  'xlink:title': 'xlinkTitle',
+  'xlink:show': 'xlinkShow',
+  'xlink:actuate': 'xlinkActuate',
+  'xlink:type': 'xlinkType',
+  'xlink:role': 'xlinkRole',
+  'xlink:arcrole': 'xlinkArcrole',
 };
 
 const NUMERIC_ATTRS = new Set(['size', 'maxlength', 'minlength', 'min', 'max', 'step', 'cols', 'rows']);

@@ -269,6 +269,24 @@
   text-overflow: ellipsis;
 }
 
+.adm-mini-field__font {
+  flex: 0 0 auto;
+  max-width: 48%;
+  border: 1px solid var(--adm-line);
+  border-radius: 6px;
+  padding: 2px 4px;
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--adm-ink);
+  background: #fff;
+  outline: none;
+  cursor: pointer;
+}
+
+.adm-mini-field__font:focus {
+  border-color: var(--adm-gold);
+}
+
 .adm-mini-field input,
 .adm-mini-field textarea {
   width: 100%;
@@ -742,18 +760,28 @@
   background: #fdfaf5;
 }
 
+.adm-section-image.is-hidden {
+  border-color: #e2c4c4;
+  background: #fdf6f6;
+}
+
 .adm-section-image__preview {
   position: relative;
   display: block;
-  height: 76px;
   background: #faf7f2;
 }
 
 .adm-section-image__preview img {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  max-height: 170px;
+  object-fit: contain;
+}
+
+.adm-section-image.is-hidden .adm-section-image__preview img {
+  opacity: 0.35;
+  filter: grayscale(0.4);
 }
 
 .adm-section-image__flag {
@@ -767,6 +795,12 @@
   font-size: 8px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+
+.adm-section-image__flag--hidden {
+  left: auto;
+  right: 4px;
+  background: rgba(150, 40, 40, 0.9);
 }
 
 .adm-section-image figcaption {
@@ -854,6 +888,16 @@
 .adm-section-media.is-changed {
   border-color: #d9c3a6;
   background: #fdfaf5;
+}
+
+.adm-section-media.is-hidden {
+  border-color: #e2c4c4;
+  background: #fdf6f6;
+}
+
+.adm-section-media.is-hidden .adm-section-media__preview img {
+  opacity: 0.35;
+  filter: grayscale(0.4);
 }
 
 .adm-section-media__preview {

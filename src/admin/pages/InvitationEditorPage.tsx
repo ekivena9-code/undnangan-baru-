@@ -41,6 +41,7 @@ export function InvitationEditorPage() {
   const [draft, setDraft] = useState<InvitationDraft | null>(null);
   const [hidden, setHidden] = useState<string[]>([]);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
+  const [fontOverrides, setFontOverrides] = useState<Record<string, string>>({});
   const [imageOverrides, setImageOverrides] = useState<Record<string, string>>({});
   const [linkOverrides, setLinkOverrides] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
@@ -57,6 +58,7 @@ export function InvitationEditorPage() {
     });
     setHidden(invitation.hiddenSectionIds || []);
     setOverrides(invitation.textOverrides || {});
+    setFontOverrides(invitation.fontOverrides || {});
     setImageOverrides(invitation.imageOverrides || {});
     setLinkOverrides(invitation.linkOverrides || {});
   }, [invitation?.id]);
@@ -78,26 +80,23 @@ export function InvitationEditorPage() {
     const title = draft.title.trim() || label;
     const slug = slugify(draft.slug || label) || invitation.slug;
     const route = invitationRoute(slug);
-    // Admin menyimpan lewat snapshot penuh pada updatePage di bawah. Editor
-    // memakai RPC satu halaman supaya tidak menimpa seluruh data situs.
-    if (session?.role !== 'admin') {
-      try {
-        await saveInvitationPage(invitation.id, {
-          label,
-          title,
-          description: draft.description,
-          slug,
-          route,
-          status: draft.status,
-          hidden_section_ids: hidden,
-          text_overrides: overrides,
-          image_overrides: imageOverrides,
-          link_overrides: linkOverrides,
-        });
-      } catch (error) {
-        window.alert(error instanceof Error ? error.message : 'Gagal menyimpan perubahan undangan.');
-        return;
-      }
+    try {
+      await saveInvitationPage(invitation.id, {
+        label,
+        title,
+        description: draft.description,
+        slug,
+        route,
+        status: draft.status,
+        hidden_section_ids: hidden,
+        text_overrides: overrides,
+        font_overrides: fontOverrides,
+        image_overrides: imageOverrides,
+        link_overrides: linkOverrides,
+      });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Gagal menyimpan perubahan undangan.');
+      return;
     }
     updatePage(invitation.id, {
       label,
@@ -108,6 +107,7 @@ export function InvitationEditorPage() {
       status: draft.status,
       hiddenSectionIds: hidden,
       textOverrides: overrides,
+      fontOverrides,
       imageOverrides,
       linkOverrides,
     });
@@ -212,6 +212,8 @@ export function InvitationEditorPage() {
                 setHidden={setHidden}
                 overrides={overrides}
                 setOverrides={setOverrides}
+                fontOverrides={fontOverrides}
+                setFontOverrides={setFontOverrides}
                 linkOverrides={linkOverrides}
                 setLinkOverrides={setLinkOverrides}
                 media={db.media}
