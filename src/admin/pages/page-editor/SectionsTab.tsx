@@ -28,9 +28,38 @@ interface SectionsTabProps {
 
 const HIDDEN_PREFIX = 'hidden::';
 const CUSTOM_PREFIX = 'custom::';
+const GIFT_ACCOUNT_PREFIX = 'gift-account::';
 const COUNTDOWN_PREFIX = 'countdown::';
 const COUNTDOWN_TIME_ZONE = 'Asia/Jakarta';
 const HEADING_GROUP_ORDER = ['gift-accounts', 'gift-confirmation', 'gift-delivery', 'gift-recommendations'];
+
+interface GiftAccount {
+  id: string;
+  bank: string;
+  number: string;
+  holder: string;
+}
+
+function parseGiftAccount(id: string, value: string): GiftAccount {
+  try {
+    const parsed = JSON.parse(value) as Partial<GiftAccount>;
+    return {
+      id,
+      bank: typeof parsed.bank === 'string' ? parsed.bank : '',
+      number: typeof parsed.number === 'string' ? parsed.number : '',
+      holder: typeof parsed.holder === 'string' ? parsed.holder : '',
+    };
+  } catch {
+    return { id, bank: '', number: '', holder: '' };
+  }
+}
+
+function giftAccountsForSection(sectionId: string, overrides: Record<string, string>): GiftAccount[] {
+  const prefix = `${GIFT_ACCOUNT_PREFIX}${sectionId}::`;
+  return Object.entries(overrides)
+    .filter(([id]) => id.startsWith(prefix))
+    .map(([id, value]) => parseGiftAccount(id, value));
+}
 
 /** Font Google yang sudah dimuat di index.html; nilai = CSS font-family. */
 const FONT_OPTIONS: { label: string; value: string }[] = [
@@ -139,6 +168,29 @@ export function SectionsTab({
   const addText = (sectionId: string) => {
     const id = `${CUSTOM_PREFIX}${sectionId}::${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     setOverrides((current) => ({ ...current, [id]: '' }));
+  };
+
+  const addGiftAccount = (sectionId: string) => {
+    const id = `${GIFT_ACCOUNT_PREFIX}${sectionId}::${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    setOverrides((current) => ({
+      ...current,
+      [id]: JSON.stringify({ bank: '', number: '', holder: '' }),
+    }));
+  };
+
+  const updateGiftAccount = (id: string, field: 'bank' | 'number' | 'holder', value: string) => {
+    setOverrides((current) => {
+      const account = parseGiftAccount(id, current[id] || '');
+      return { ...current, [id]: JSON.stringify({ ...account, [field]: value }) };
+    });
+  };
+
+  const removeGiftAccount = (id: string) => {
+    setOverrides((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
   };
 
   const removeText = (heading: SectionHeading) => {
@@ -261,6 +313,7 @@ export function SectionsTab({
 
       {sections.map((section, index) => {
         const isHidden = hidden.includes(section.id);
+        const giftAccounts = giftAccountsForSection(section.id, overrides);
         const hiddenHere = section.headings.filter((heading) => hiddenIds.has(heading.id));
         const visibleHeadings = [
           ...section.headings.filter((heading) => !hiddenIds.has(heading.id)),
@@ -392,8 +445,55 @@ export function SectionsTab({
               .sort((left, right) => HEADING_GROUP_ORDER.indexOf(left.id) - HEADING_GROUP_ORDER.indexOf(right.id))
               .map((group) => (
               <div key={group.id} className="adm-section__field-group">
-                <h3 className="adm-section__field-group-title">{group.label}</h3>
-                <div className="adm-section__texts">{group.headings.map(renderHeading)}</div>
+                <div className="adm-section__field-group-head">
+                  <h3 className="adm-section__field-group-title">{group.label}</h3>
+                  {group.id === 'gift-accounts' && !isNew && (
+                    <button
+                      type="button"
+                      className="adm-btn adm-btn--sm adm-btn--ghost"
+                      onClick={() => addGiftAccount(section.id)}
+                    >
+                      <Plus size={14} /> Tambah rekening
+                    </button>
+                  )}
+                </div>
+                <div className="adm-section__texts">
+                  {group.headings.map(renderHeading)}
+                  {group.id === 'gift-accounts' && giftAccounts.map((account) => (
+                    <div className="adm-gift-account-entry" key={account.id}>
+                      <label className="adm-mini-field">
+                        <span className="adm-mini-field__head"><em>Nama bank</em></span>
+                        <input
+                          value={account.bank}
+                          onChange={(event) => updateGiftAccount(account.id, 'bank', event.target.value)}
+                        />
+                      </label>
+                      <label className="adm-mini-field">
+                        <span className="adm-mini-field__head"><em>Nomor rekening</em></span>
+                        <input
+                          value={account.number}
+                          onChange={(event) => updateGiftAccount(account.id, 'number', event.target.value)}
+                        />
+                      </label>
+                      <label className="adm-mini-field">
+                        <span className="adm-mini-field__head"><em>Nama pemilik</em></span>
+                        <input
+                          value={account.holder}
+                          onChange={(event) => updateGiftAccount(account.id, 'holder', event.target.value)}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="adm-btn adm-btn--sm adm-btn--ghost adm-mini-field__delete"
+                        title="Hapus rekening tambahan"
+                        aria-label={`Hapus rekening ${account.bank || 'tambahan'}`}
+                        onClick={() => removeGiftAccount(account.id)}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
               ))}
 

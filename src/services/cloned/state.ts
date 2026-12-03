@@ -251,8 +251,59 @@ export function applyPageState({ page, root, cleanups }: ClonedPageContext) {
       cleanups.push(() => paragraph.remove());
     });
 
+  Object.entries(page.textOverrides || {})
+    .filter(([id]) => id.startsWith('gift-account::'))
+    .forEach(([id, value]) => {
+      let account: { bank?: unknown; number?: unknown; holder?: unknown };
+      try {
+        account = JSON.parse(value);
+      } catch {
+        return;
+      }
+
+      const [, sectionId] = id.split('::');
+      const section = Array.from(root.querySelectorAll<HTMLElement>('[data-id]')).find(
+        (element) => element.dataset.id === sectionId,
+      );
+      const giftList = section?.querySelector<HTMLElement>('#gift-list');
+      const templateCard = giftList?.querySelector<HTMLElement>('.giftCard');
+      const bank = typeof account.bank === 'string' ? account.bank : '';
+      const number = typeof account.number === 'string' ? account.number : '';
+      const holder = typeof account.holder === 'string' ? account.holder : '';
+      if (!giftList || !templateCard) return;
+
+      const card = templateCard.cloneNode(true) as HTMLElement;
+      card.classList.add('adm-custom-gift-card');
+      card.removeAttribute('data-id');
+      card.querySelectorAll<HTMLElement>('[data-id]').forEach((element) => element.removeAttribute('data-id'));
+      const paragraphs = card.querySelectorAll<HTMLParagraphElement>('.elementor-widget-text-editor p');
+      if (paragraphs.length < 3) return;
+      setTextPreservingChildElements(paragraphs[0], bank);
+      setTextPreservingChildElements(paragraphs[1], number);
+      setTextPreservingChildElements(paragraphs[2], holder);
+
+      const copyButton = card.querySelector<HTMLAnchorElement>('.wdp-copy-btn');
+      copyButton?.setAttribute('data-clipboard-text', number);
+      const copyContent = card.querySelector<HTMLElement>('.copy-content');
+      if (copyContent) copyContent.textContent = number;
+      copyButton?.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        void navigator.clipboard?.writeText(number).catch(() => undefined);
+      });
+
+      const deliveryCard = Array.from(giftList.children).find(
+        (element) => element instanceof HTMLElement && element.matches('.giftCard') && /kirim kado/i.test(element.textContent || ''),
+      );
+      const confirmationBlock = Array.from(giftList.children).find(
+        (element) => element instanceof HTMLElement && Boolean(element.querySelector('.elementor-widget-weddingpress-forms')),
+      );
+      giftList.insertBefore(card, deliveryCard || confirmationBlock || null);
+      cleanups.push(() => card.remove());
+    });
+
   Object.entries(page.textOverrides || {}).forEach(([id, text]) => {
-    if (id.startsWith('hidden::') || id.startsWith('custom::')) return;
+    if (id.startsWith('hidden::') || id.startsWith('custom::') || id.startsWith('gift-account::')) return;
     const target = resolveTextTarget(root, id);
     if (!target) return;
     const restore = captureText(target);

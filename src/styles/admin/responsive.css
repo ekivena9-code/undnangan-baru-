@@ -165,6 +165,10 @@
     grid-template-columns: 1fr;
   }
 
+  .adm-gift-account-entry {
+    grid-template-columns: 1fr;
+  }
+
   .adm-editor-head__actions {
     width: 100%;
   }

@@ -230,6 +230,18 @@
   border-top: 1px solid var(--adm-line);
 }
 
+.adm-section__field-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px 0;
+}
+
+.adm-section__field-group-head .adm-section__field-group-title {
+  padding: 0;
+}
+
 .adm-section__field-group-title {
   margin: 0;
   padding: 12px 14px 0;
@@ -240,6 +252,16 @@
 
 .adm-section__field-group .adm-section__texts {
   padding-top: 10px;
+}
+
+.adm-gift-account-entry {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--adm-line);
 }
 
 .adm-mini-field {
