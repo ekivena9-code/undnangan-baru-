@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Eye, MessageSquareHeart, Save, Share2 } from 'lucide-react';
 import type { PageRecord } from '../../data/types';
@@ -11,9 +11,12 @@ import { INVITATION_PREFIX, invitationRoute, isInvitation } from '../../utils/in
 import { resolveMediaRef } from '../../utils/mediaRef';
 import { Card, Field, StatusPill } from '../ui';
 import { InvitationShareModal } from './InvitationShareModal';
+import { ImagesTab } from './page-editor/ImagesTab';
 import { parseSections } from './page-editor/parseSections';
 import { SectionsTab } from './page-editor/SectionsTab';
 import { usePageAssets } from './page-editor/usePageAssets';
+
+type InvitationEditorTab = 'sections' | 'images';
 
 interface InvitationDraft {
   label: string;
@@ -46,6 +49,7 @@ export function InvitationEditorPage() {
   const [linkOverrides, setLinkOverrides] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [tab, setTab] = useState<InvitationEditorTab>('sections');
 
   useEffect(() => {
     if (!invitation) return;
@@ -69,6 +73,15 @@ export function InvitationEditorPage() {
 
   const setField = <K extends keyof InvitationDraft>(key: K, value: InvitationDraft[K]) =>
     setDraft((current) => (current ? { ...current, [key]: value } : current));
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, current: InvitationEditorTab) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = current === 'sections' ? 'images' : 'sections';
+    const selected = event.key === 'Home' ? 'sections' : event.key === 'End' ? 'images' : next;
+    setTab(selected);
+    document.getElementById(`adm-invitation-tab-${selected}`)?.focus();
+  };
 
   const save = async () => {
     if (readOnly || !invitation || !draft) return;
@@ -165,8 +178,36 @@ export function InvitationEditorPage() {
 
       <div className="adm-editor">
         <div className="adm-editor__main">
-          <fieldset disabled={readOnly} className="adm-editor-fieldset">
-            <div className="adm-stack">
+          <div className="adm-tabs" role="tablist" aria-label="Bagian editor undangan">
+            <button
+              type="button"
+              role="tab"
+              id="adm-invitation-tab-sections"
+              aria-selected={tab === 'sections'}
+              tabIndex={tab === 'sections' ? 0 : -1}
+              className={tab === 'sections' ? 'is-active' : undefined}
+              onClick={() => setTab('sections')}
+              onKeyDown={(event) => onTabKeyDown(event, 'sections')}
+            >
+              Section &amp; Teks ({sections.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="adm-invitation-tab-images"
+              aria-selected={tab === 'images'}
+              tabIndex={tab === 'images' ? 0 : -1}
+              className={tab === 'images' ? 'is-active' : undefined}
+              onClick={() => setTab('images')}
+              onKeyDown={(event) => onTabKeyDown(event, 'images')}
+            >
+              Gambar &amp; Aset ({assets.groups.length})
+            </button>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="adm-invitation-tab-sections" hidden={tab !== 'sections'}>
+            <fieldset disabled={readOnly} className="adm-editor-fieldset">
+              <div className="adm-stack">
             <Card title="Info undangan" subtitle="Dipakai di daftar pengelola, tautan tamu, dan mesin pencari.">
               <div className="adm-form-grid">
                 <Field label="Nama acara" hint="Contoh: Bagas & Naila">
@@ -222,8 +263,21 @@ export function InvitationEditorPage() {
                 uploadPageId={invitation.id}
               />
             </Card>
-            </div>
-          </fieldset>
+              </div>
+            </fieldset>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="adm-invitation-tab-images" hidden={tab !== 'images'}>
+            <fieldset disabled={readOnly} className="adm-editor-fieldset">
+              <ImagesTab
+                groups={assets.groups}
+                media={db.media}
+                loading={assets.cssLoading}
+                overrides={imageOverrides}
+                setOverrides={setImageOverrides}
+              />
+            </fieldset>
+          </div>
         </div>
 
         <aside className="adm-editor__side">
