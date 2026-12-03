@@ -59,6 +59,9 @@ const ATTR_NAMES = {
   'xlink:type': 'xlinkType',
   'xlink:role': 'xlinkRole',
   'xlink:arcrole': 'xlinkArcrole',
+  'stroke-width': 'strokeWidth',
+  'stroke-linecap': 'strokeLinecap',
+  'stroke-linejoin': 'strokeLinejoin',
 };
 
 const NUMERIC_ATTRS = new Set(['size', 'maxlength', 'minlength', 'min', 'max', 'step', 'cols', 'rows']);
@@ -106,15 +109,31 @@ function stringValue(value) {
   return `{${JSON.stringify(value)}}`;
 }
 
-function serializeAttributes(text) {
+function selectedOptionValue(html, start) {
+  const end = html.toLowerCase().indexOf('</select', start);
+  if (end < 0) return null;
+
+  const options = html.slice(start, end).matchAll(/<option\b([^>]*)>/gi);
+  for (const [, attributes] of options) {
+    if (!/\sselected(?:\s|=|$)/i.test(attributes)) continue;
+    const value = attributes.match(/\bvalue\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    if (!value) return null;
+    return decode(value[1] ?? value[2] ?? value[3]);
+  }
+  return null;
+}
+
+function serializeAttributes(text, tagName, selectedValue = null) {
   const attributes = [];
+  const tag = tagName.toLowerCase();
   const pattern = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
   let match;
   while ((match = pattern.exec(text))) {
     const name = match[1];
     if (SKIP_ATTRS.has(name)) continue;
+    if (tag === 'option' && name === 'selected') continue;
     const rawValue = match[2] ?? match[3] ?? match[4];
-    const jsName = ATTR_NAMES[name] || name;
+    const jsName = tag === 'input' && name === 'value' ? 'defaultValue' : ATTR_NAMES[name] || name;
     if (rawValue == null) {
       attributes.push(BOOLEAN_ATTRS.has(name) ? `${jsName}={true}` : jsName);
       continue;
@@ -129,6 +148,9 @@ function serializeAttributes(text) {
     } else {
       attributes.push(`${jsName}=${stringValue(value)}`);
     }
+  }
+  if (tag === 'select' && selectedValue !== null) {
+    attributes.push(`defaultValue={${JSON.stringify(selectedValue)}}`);
   }
   return attributes.length ? ` ${attributes.join(' ')}` : '';
 }
@@ -199,7 +221,8 @@ function convert(html) {
       }
     }
 
-    const attributes = serializeAttributes(raw.slice(tagMatch[0].length));
+    const selectedValue = tag.toLowerCase() === 'select' ? selectedOptionValue(html, cursor) : null;
+    const attributes = serializeAttributes(raw.slice(tagMatch[0].length), tag, selectedValue);
     if (VOID_TAGS.has(tag)) {
       lines.push(`<${tag}${attributes} />`);
     } else {

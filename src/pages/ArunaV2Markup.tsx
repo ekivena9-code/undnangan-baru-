@@ -2365,7 +2365,7 @@ export function ArunaV2Markup({ rewrite }: { rewrite: (value: string) => string 
       {"\r\n\r\n                "}
       <div className={"qr_code-placeholder"} style={{ "width": "200px", "height": "200px" } as unknown as CSSProperties}>
       {"\r\n\r\n                    "}
-      <svg xmlns={"http://www.w3.org/2000/svg"} width={"48"} height={"48"} viewBox={"0 0 24 24"} fill={"none"} stroke={"#999"} stroke-width={"1.5"} stroke-linecap={"round"} stroke-linejoin={"round"}>
+      <svg xmlns={"http://www.w3.org/2000/svg"} width={"48"} height={"48"} viewBox={"0 0 24 24"} fill={"none"} stroke={"#999"} strokeWidth={"1.5"} strokeLinecap={"round"} strokeLinejoin={"round"}>
       {"\r\n\r\n                        "}
       <rect x={"3"} y={"3"} width={"7"} height={"7"}>
       <rect x={"14"} y={"3"} width={"7"} height={"7"}>
@@ -3254,11 +3254,11 @@ export function ArunaV2Markup({ rewrite }: { rewrite: (value: string) => string 
       {"\t\t"}
       <form className={"elementor-form"} method={"post"} name={"DEMO: Heritage Series – Aruna – v2"} aria-label={"DEMO: Heritage Series – Aruna – v2"}>
       {"\r\n\t\t\t"}
-      <input type={"hidden"} name={"post_id"} value={"324548"} />
+      <input type={"hidden"} name={"post_id"} defaultValue={"324548"} />
       {"\r\n\t\t\t"}
-      <input type={"hidden"} name={"form_id"} value={"14247afe"} />
+      <input type={"hidden"} name={"form_id"} defaultValue={"14247afe"} />
       {"\r\n\t\t\t"}
-      <input type={"hidden"} name={"referer_title"} value={""} />
+      <input type={"hidden"} name={"referer_title"} defaultValue={""} />
       {"\r\n\r\n\t\t\t\r\n\t\t\t"}
       <div className={"ele-extensions-hide-form elementor-form-fields-wrapper elementor-labels-above"}>
       {"\r\n\t\t\t\t\t\t\t\t"}
@@ -3280,14 +3280,14 @@ export function ArunaV2Markup({ rewrite }: { rewrite: (value: string) => string 
       {"\r\n\t\t\t\t\t\t"}
       <div className={"elementor-field-subgroup  elementor-subgroup-inline"}>
       <span className={"elementor-field-option"}>
-      <input type={"radio"} value={"Hadir"} id={"form-field-form_konfkehadiran-0"} name={"form_fields[form_konfkehadiran]"} required={true} />
+      <input type={"radio"} defaultValue={"Hadir"} id={"form-field-form_konfkehadiran-0"} name={"form_fields[form_konfkehadiran]"} required={true} />
       {" "}
       <label htmlFor={"form-field-form_konfkehadiran-0"}>
       {"Hadir"}
       </label>
       </span>
       <span className={"elementor-field-option"}>
-      <input type={"radio"} value={"Tidak Hadir"} id={"form-field-form_konfkehadiran-1"} name={"form_fields[form_konfkehadiran]"} required={true} />
+      <input type={"radio"} defaultValue={"Tidak Hadir"} id={"form-field-form_konfkehadiran-1"} name={"form_fields[form_konfkehadiran]"} required={true} />
       {" "}
       <label htmlFor={"form-field-form_konfkehadiran-1"}>
       {"Tidak Hadir"}
@@ -3347,13 +3347,13 @@ export function ArunaV2Markup({ rewrite }: { rewrite: (value: string) => string 
       {"\r\n\t\t\t\t\t\t\t\t"}
       <div className={"elementor-field-type-hidden elementor-field-group elementor-column elementor-field-group-e_gs_order elementor-col-100"}>
       {"\r\n\t\t\t\t\t\t\t\t\t\t\t\t\t"}
-      <input size={Number("1")} type={"hidden"} name={"form_fields[e_gs_order]"} id={"form-field-e_gs_order"} className={"elementor-field elementor-size-sm  elementor-field-textual"} value={"Nama, Konfirmasi Kehadiran, Jumlah Tamu Hadir, Doa & Ucapan, Lokasi Kehadiran, Name, Attendance Confirmation, Select Number of Attending Guests, Wishes, Event Attendance"} />
+      <input size={Number("1")} type={"hidden"} name={"form_fields[e_gs_order]"} id={"form-field-e_gs_order"} className={"elementor-field elementor-size-sm  elementor-field-textual"} defaultValue={"Nama, Konfirmasi Kehadiran, Jumlah Tamu Hadir, Doa & Ucapan, Lokasi Kehadiran, Name, Attendance Confirmation, Select Number of Attending Guests, Wishes, Event Attendance"} />
       {"\r\n\t\t\t\t\t\t\t\t\t\t\t"}
       </div>
       {"\r\n\t\t\t\t\t\t\t\t"}
       <div className={"elementor-field-type-hidden elementor-field-group elementor-column elementor-field-group-e_gs_exclude elementor-col-100"}>
       {"\r\n\t\t\t\t\t\t\t\t\t\t\t\t\t"}
-      <input size={Number("1")} type={"hidden"} name={"form_fields[e_gs_exclude]"} id={"form-field-e_gs_exclude"} className={"elementor-field elementor-size-sm  elementor-field-textual"} value={"form_id,form_name,post_id,Nama Terundang"} />
+      <input size={Number("1")} type={"hidden"} name={"form_fields[e_gs_exclude]"} id={"form-field-e_gs_exclude"} className={"elementor-field elementor-size-sm  elementor-field-textual"} defaultValue={"form_id,form_name,post_id,Nama Terundang"} />
       {"\r\n\t\t\t\t\t\t\t\t\t\t\t"}
       </div>
       {"\r\n\t\t\t\t\t\t\t\t"}
@@ -3365,7 +3365,7 @@ export function ArunaV2Markup({ rewrite }: { rewrite: (value: string) => string 
       {"\r\n\t\t\t\t\t\t\t\t"}
       <div className={"elementor-field-type-hidden elementor-field-group elementor-column elementor-field-group-post_id elementor-col-100"}>
       {"\r\n\t\t\t\t\t\t\t\t\t\t\t\t\t"}
-      <input size={Number("1")} type={"hidden"} name={"form_fields[post_id]"} id={"form-field-post_id"} className={"elementor-field elementor-size-sm  elementor-field-textual"} value={"324548"} />
+      <input size={Number("1")} type={"hidden"} name={"form_fields[post_id]"} id={"form-field-post_id"} className={"elementor-field elementor-size-sm  elementor-field-textual"} defaultValue={"324548"} />
       {"\r\n\t\t\t\t\t\t\t\t\t\t\t"}
       </div>
       {"\r\n\t\t\t\t\t\t\t\t"}
@@ -3801,7 +3801,7 @@ export function ArunaV2Markup({ rewrite }: { rewrite: (value: string) => string 
       {"\r\n\r\n                                                    "}
       </label>
       {"\r\n\r\n                        "}
-      <input type={"text"} name={"wdp-form-nama"} className={"wdp-form-nama"} id={"wdp-form-nama-7257f0b7"} placeholder={"Tuliskan Nama Anda"} required={true} value={""} />
+      <input type={"text"} name={"wdp-form-nama"} className={"wdp-form-nama"} id={"wdp-form-nama-7257f0b7"} placeholder={"Tuliskan Nama Anda"} required={true} defaultValue={""} />
       {"\r\n\r\n                    "}
       </div>
       {"\r\n\r\n                                            "}
@@ -3811,11 +3811,11 @@ export function ArunaV2Markup({ rewrite }: { rewrite: (value: string) => string 
       {"\r\n\r\n                                                            "}
       </label>
       {"\r\n\r\n                            "}
-      <input name={"wdp-form-jumlah"} className={"wdp-form-jumlah"} id={"wdp-form-jumlah-7257f0b7"} type={"text"} placeholder={"Nominal/Kado"} required={true} value={""} />
+      <input name={"wdp-form-jumlah"} className={"wdp-form-jumlah"} id={"wdp-form-jumlah-7257f0b7"} type={"text"} placeholder={"Nominal/Kado"} required={true} defaultValue={""} />
       {"\r\n\r\n                        "}
       </div>
       {"\r\n\r\n                                                                "}
-      <input name={"wdp-form-pesan"} className={"wdp-form-pesan"} id={"wdp-form-pesan-7257f0b7"} type={"hidden"} value={"hide"} />
+      <input name={"wdp-form-pesan"} className={"wdp-form-pesan"} id={"wdp-form-pesan-7257f0b7"} type={"hidden"} defaultValue={"hide"} />
       {"\r\n\r\n                                                                        "}
       <div className={"wdp-form-field-option wdp-option-type-select"}>
       {"\r\n\r\n            "}
@@ -3823,9 +3823,9 @@ export function ArunaV2Markup({ rewrite }: { rewrite: (value: string) => string 
       {"\r\n\r\n                            "}
       </label>
       {"\r\n\r\n\r\n\r\n                                                "}
-      <select name={"wdp-form-option wdp-form-option"} className={"wdp-form-option wdp-form-option"} id={"wdp-form-option-7257f0b7 wdp-form-option-7257f0b7"} required={true}>
+      <select name={"wdp-form-option wdp-form-option"} className={"wdp-form-option wdp-form-option"} id={"wdp-form-option-7257f0b7 wdp-form-option-7257f0b7"} required={true} defaultValue={"Rekening/Alamat Tujuan"}>
       {"\r\n\r\n                                                    "}
-      <option value={"Rekening/Alamat Tujuan"} selected={true}>
+      <option value={"Rekening/Alamat Tujuan"}>
       {"Rekening/Alamat Tujuan"}
       </option>
       {"\r\n\r\n                                                    "}

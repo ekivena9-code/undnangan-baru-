@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, type ComponentType } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useActivateClonedPage } from '../hooks/useActivateClonedPage';
 import { usePageStylesheet } from '../hooks/usePageStylesheet';
 import type { PageRecord } from '../data/types';
@@ -16,10 +16,28 @@ interface ReactPageProps {
   Markup: ComponentType<MarkupProps>;
 }
 
+function MountedMarkup({
+  Markup,
+  rewrite,
+  onReady,
+}: {
+  Markup: ComponentType<MarkupProps>;
+  rewrite: (value: string) => string;
+  onReady: (ready: boolean) => void;
+}) {
+  useLayoutEffect(() => {
+    onReady(true);
+    return () => onReady(false);
+  }, [onReady]);
+
+  return <Markup rewrite={rewrite} />;
+}
+
 /** Renders a cloned page as React while keeping its Elementor styling and widgets. */
 export function ReactPage({ page, Markup }: ReactPageProps) {
   const db = useDatabase();
   const rootRef = useRef<HTMLDivElement>(null);
+  const [markupReady, setMarkupReady] = useState(false);
   const resolvedOverrides = useMemo(
     () => resolveImageOverrides(page.imageOverrides, db.media),
     [page.imageOverrides, db.media],
@@ -30,7 +48,7 @@ export function ReactPage({ page, Markup }: ReactPageProps) {
   );
   const cssReady = usePageStylesheet(page.css && page.file ? page.css : undefined, true, resolvedOverrides);
 
-  useActivateClonedPage(rootRef, page, cssReady);
+  useActivateClonedPage(rootRef, page, cssReady && markupReady);
 
   useEffect(() => {
     const previous = document.title;
@@ -49,15 +67,15 @@ export function ReactPage({ page, Markup }: ReactPageProps) {
 
   return (
     <div className="bydreamy-cloned-shell">
-      {!cssReady && loader}
+      {(!cssReady || !markupReady) && loader}
       <div
         ref={rootRef}
         className="bydreamy-cloned"
         data-page-id={page.id}
-        style={{ visibility: cssReady ? 'visible' : 'hidden' }}
+        style={{ visibility: cssReady && markupReady ? 'visible' : 'hidden' }}
       >
-        <Suspense fallback={loader}>
-          <Markup rewrite={rewrite} />
+        <Suspense fallback={null}>
+          <MountedMarkup Markup={Markup} rewrite={rewrite} onReady={setMarkupReady} />
         </Suspense>
         {page.extraHtml && <div dangerouslySetInnerHTML={{ __html: rewrite(page.extraHtml) }} />}
       </div>
