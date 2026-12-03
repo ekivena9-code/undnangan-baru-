@@ -50,7 +50,12 @@ export function ReactPage({ page, Markup }: ReactPageProps) {
   return (
     <div className="bydreamy-cloned-shell">
       {!cssReady && loader}
-      <div ref={rootRef} className="bydreamy-cloned" data-page-id={page.id}>
+      <div
+        ref={rootRef}
+        className="bydreamy-cloned"
+        data-page-id={page.id}
+        style={{ visibility: cssReady ? 'visible' : 'hidden' }}
+      >
         <Suspense fallback={loader}>
           <Markup rewrite={rewrite} />
         </Suspense>

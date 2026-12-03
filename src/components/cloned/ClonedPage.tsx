@@ -104,6 +104,7 @@ export function ClonedPage({ pageId, preview = false }: ClonedPageProps) {
           ref={rootRef}
           className="bydreamy-cloned"
           data-page-id={page.id}
+          style={{ visibility: cssReady ? 'visible' : 'hidden' }}
           dangerouslySetInnerHTML={{ __html: displayHtml }}
         />
       )}

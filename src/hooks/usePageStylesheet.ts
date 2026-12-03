@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { assetUrl, rewriteAssetRefs } from '../utils/assetUrl';
 import { applyImageOverrides, type ImageOverrideMap } from '../utils/imageOverrides';
 
@@ -9,11 +9,14 @@ import { applyImageOverrides, type ImageOverrideMap } from '../utils/imageOverri
  */
 export function usePageStylesheet(css: string | undefined, enabled: boolean, overrides?: ImageOverrideMap) {
   const [ready, setReady] = useState(!enabled || !css);
+  const [sourceText, setSourceText] = useState<string | null>(null);
+  const styleRef = useRef<HTMLStyleElement | null>(null);
   const hasOverrides = Boolean(overrides && Object.keys(overrides).length);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled || !css) {
       setReady(true);
+      setSourceText(null);
       return;
     }
 
@@ -21,6 +24,7 @@ export function usePageStylesheet(css: string | undefined, enabled: boolean, ove
     let alive = true;
     const style = document.createElement('style');
     style.dataset.bydreamyPageStyle = css;
+    styleRef.current = style;
 
     fetch(assetUrl(`/site-css/${css}`))
       .then((response) => {
@@ -29,9 +33,7 @@ export function usePageStylesheet(css: string | undefined, enabled: boolean, ove
       })
       .then((text) => {
         if (!alive) return;
-        const patched = hasOverrides ? applyImageOverrides(text, overrides) : text;
-        style.textContent = rewriteAssetRefs(patched);
-        document.head.appendChild(style);
+        setSourceText(text);
         setReady(true);
       })
       .catch((error) => {
@@ -43,8 +45,17 @@ export function usePageStylesheet(css: string | undefined, enabled: boolean, ove
     return () => {
       alive = false;
       style.remove();
+      if (styleRef.current === style) styleRef.current = null;
     };
-  }, [css, enabled, hasOverrides, overrides]);
+  }, [css, enabled]);
+
+  useLayoutEffect(() => {
+    const style = styleRef.current;
+    if (!style || sourceText === null) return;
+    const patched = hasOverrides ? applyImageOverrides(sourceText, overrides) : sourceText;
+    style.textContent = rewriteAssetRefs(patched);
+    document.head.appendChild(style);
+  }, [sourceText, hasOverrides, overrides]);
 
   return ready;
 }
