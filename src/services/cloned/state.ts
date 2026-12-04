@@ -6,10 +6,19 @@ const COUNTDOWN_PREFIX = 'countdown::';
 
 /** Normalisasi referensi aset: buang query/hash, escape slash JSON, dan varian ukuran. */
 function normalizeAssetRef(value: string): string {
-  return value
+  const decoded = decodeHtmlEntities(value).trim().replace(/\\\//g, '/');
+  let path = decoded;
+  try {
+    path = new URL(decoded, window.location.origin).pathname;
+  } catch {
+    /* retain non-URL asset references */
+  }
+
+  return path
     .replace(/\\\//g, '/')
     .split('?')[0]
     .split('#')[0]
+    .replace(/^\/storage\/v1\/object\/public\/[^/]+(?=\/)/i, '')
     .replace(/-\d+x\d+(?=\.[a-z0-9]+$)/i, '');
 }
 
@@ -17,7 +26,10 @@ function assetRefsOf(element: HTMLElement): string[] {
   const refs: string[] = [];
   ['src', 'data-src', 'data-thumbnail', 'srcset', 'href', 'style', 'data-settings'].forEach((attr) => {
     const value = element.getAttribute(attr);
-    if (value) refs.push(value);
+    if (!value) return;
+    const decoded = decodeHtmlEntities(value).replace(/\\\//g, '/');
+    const urls = decoded.match(/(?:https?:\/\/|\/\/|\/)[^"'\\\s),;]+/g);
+    refs.push(...(urls?.length ? urls : [decoded]));
   });
   return refs;
 }

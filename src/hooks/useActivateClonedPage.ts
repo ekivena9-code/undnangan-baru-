@@ -28,6 +28,7 @@ export function useActivateClonedPage(
     page?.textOverrides,
     page?.fontOverrides,
     page?.linkOverrides,
+    page?.imageOverrides,
     page?.extraHtml,
     htmlLoaded,
     navigate,

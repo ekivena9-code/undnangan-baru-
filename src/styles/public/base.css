@@ -37,15 +37,19 @@ body.cloned-body {
 .bydreamy-cloned .elementor-gallery__container.bydreamy-gallery-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  grid-auto-rows: 4px;
   gap: 10px;
 }
 
 .bydreamy-cloned .bydreamy-gallery-grid .e-gallery-item {
   min-width: 0;
-  aspect-ratio: var(--bydreamy-gallery-item-ratio, 4 / 5);
+  position: relative;
+  overflow: hidden;
 }
 
 .bydreamy-cloned .bydreamy-gallery-grid .e-gallery-image {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   background-position: center;

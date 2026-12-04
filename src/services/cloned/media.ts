@@ -28,11 +28,70 @@ function initGalleries({ root, cleanups }: ClonedPageContext) {
     }
 
     container.classList.add('bydreamy-gallery-grid');
+    const ratios = new Map<HTMLElement, number>();
+    const previousStyles = items.map((item) => ({
+      item,
+      ratio: item.style.getPropertyValue('--bydreamy-gallery-item-ratio'),
+      ratioPriority: item.style.getPropertyPriority('--bydreamy-gallery-item-ratio'),
+      rowEnd: item.style.gridRowEnd,
+    }));
+
+    const updateRows = () => {
+      const containerStyle = getComputedStyle(container);
+      const rowHeight = Number.parseFloat(containerStyle.gridAutoRows) || 4;
+      const rowGap = Number.parseFloat(containerStyle.rowGap) || 0;
+
+      items.forEach((item) => {
+        const ratio = ratios.get(item) || 4 / 5;
+        const tileWidth = item.getBoundingClientRect().width;
+        if (!tileWidth) return;
+        const rowSpan = Math.max(1, Math.ceil((tileWidth / ratio + rowGap) / (rowHeight + rowGap)));
+        item.style.gridRowEnd = `span ${rowSpan}`;
+      });
+    };
+
     items.forEach((item) => {
       const image = item.querySelector<HTMLElement>('.e-gallery-image[data-width][data-height]');
       const width = Number(image?.dataset.width);
       const height = Number(image?.dataset.height);
-      if (width > 0 && height > 0) item.style.setProperty('--bydreamy-gallery-item-ratio', `${width} / ${height}`);
+      if (width > 0 && height > 0) {
+        ratios.set(item, width / height);
+        item.style.setProperty('--bydreamy-gallery-item-ratio', `${width} / ${height}`);
+      }
+
+      const thumbnail = image?.dataset.thumbnail;
+      if (!thumbnail) return;
+
+      const loadedImage = new Image();
+      let active = true;
+      loadedImage.decoding = 'async';
+      loadedImage.onload = () => {
+        if (!active || !loadedImage.naturalWidth || !loadedImage.naturalHeight) return;
+        ratios.set(item, loadedImage.naturalWidth / loadedImage.naturalHeight);
+        item.style.setProperty(
+          '--bydreamy-gallery-item-ratio',
+          `${loadedImage.naturalWidth} / ${loadedImage.naturalHeight}`,
+        );
+        updateRows();
+      };
+      loadedImage.src = thumbnail;
+      cleanups.push(() => {
+        active = false;
+        loadedImage.onload = null;
+        loadedImage.onerror = null;
+      });
+    });
+
+    updateRows();
+    const resizeObserver = new ResizeObserver(updateRows);
+    resizeObserver.observe(container);
+    cleanups.push(() => {
+      resizeObserver.disconnect();
+      previousStyles.forEach(({ item, ratio, ratioPriority, rowEnd }) => {
+        if (ratio) item.style.setProperty('--bydreamy-gallery-item-ratio', ratio, ratioPriority);
+        else item.style.removeProperty('--bydreamy-gallery-item-ratio');
+        item.style.gridRowEnd = rowEnd;
+      });
     });
     if (addedGridClass) cleanups.push(() => container.classList.remove('bydreamy-gallery-grid'));
   });
