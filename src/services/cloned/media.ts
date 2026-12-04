@@ -1,40 +1,48 @@
 import { parseVideoLink } from '../../utils/mediaLink';
+import { countdownTimestampFromDateText } from '../../utils/countdown';
 import { decodeSettings } from './settings';
 import type { ClonedPageContext } from './types';
 
-function initGalleries({ root }: ClonedPageContext) {
+function initGalleries({ root, cleanups }: ClonedPageContext) {
+  root.querySelectorAll<HTMLElement>('.e-gallery-image[data-thumbnail]').forEach((image) => {
+    const thumb = image.getAttribute('data-thumbnail');
+    if (thumb) image.style.backgroundImage = `url("${thumb}")`;
+  });
+
   root.querySelectorAll<HTMLElement>('.elementor-gallery__container:not(.e-gallery-container)').forEach((container) => {
-    const items = Array.from(container.querySelectorAll<HTMLElement>('.e-gallery-item'));
-    if (!items.length) return;
+    const addedGridClass = !container.classList.contains('bydreamy-gallery-grid');
+    const allItems = Array.from(container.querySelectorAll<HTMLElement>('.e-gallery-item'));
+    const items = allItems.filter((item) => {
+      const style = getComputedStyle(item);
+      // Widget galeri dapat mewarisi `visibility: hidden` sementara menunggu
+      // animasi Elementor. Itu bukan tanda gambar telah dihapus.
+      return style.display !== 'none';
+    });
+    if (!items.length) {
+      const previousDisplay = container.style.display;
+      container.style.display = 'none';
+      cleanups.push(() => {
+        container.style.display = previousDisplay;
+      });
+      return;
+    }
 
     container.classList.add('bydreamy-gallery-grid');
     items.forEach((item) => {
       const image = item.querySelector<HTMLElement>('.e-gallery-image[data-width][data-height]');
       const width = Number(image?.dataset.width);
       const height = Number(image?.dataset.height);
-      if (width > 0 && height > 0) {
-        item.style.setProperty('--bydreamy-gallery-item-ratio', `${width} / ${height}`);
-      }
+      if (width > 0 && height > 0) item.style.setProperty('--bydreamy-gallery-item-ratio', `${width} / ${height}`);
     });
+    if (addedGridClass) cleanups.push(() => container.classList.remove('bydreamy-gallery-grid'));
   });
 
-  root.querySelectorAll<HTMLElement>('.e-gallery-image[data-thumbnail]').forEach((image) => {
-    const thumb = image.getAttribute('data-thumbnail');
-    if (thumb) image.style.backgroundImage = `url("${thumb}")`;
-  });
-
-  // Lazy-loaded Elementor images use data-src as fallback.
   root.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((image) => {
     if (!image.src && image.dataset.src) image.src = image.dataset.src;
   });
 }
 
-/**
- * Elementor merender background slideshow (`background_background: "slideshow"`)
- * di server, jadi markup-nya hilang dari HTML hasil clone dan hero hanya tampil
- * sebagai lapisan kosong. Runtime ini membuat ulang slide dari data-settings dan
- * mem-fade gambarnya bergiliran.
- */
+/** Restore Elementor background slides from its data-settings markup. */
 function initBackgroundSlideshows({ root, cleanups }: ClonedPageContext) {
   root.querySelectorAll<HTMLElement>('[data-settings]').forEach((element) => {
     const settings = decodeSettings(element.getAttribute('data-settings'));
@@ -44,14 +52,18 @@ function initBackgroundSlideshows({ root, cleanups }: ClonedPageContext) {
       ? (settings.background_slideshow_gallery as Array<{ url?: string }>)
       : [];
     const urls = gallery.map((item) => String(item?.url || '')).filter(Boolean);
-    if (!urls.length) return;
-    if (element.querySelector(':scope > .elementor-background-slideshow')) return;
+    if (!urls.length || element.querySelector(':scope > .elementor-background-slideshow')) return;
 
     const fade = Number(settings.background_slideshow_transition_duration) || 1500;
     const duration = Math.max(1000, Number(settings.background_slideshow_slide_duration) || 3000);
+    const requestedTransition = String(settings.background_slideshow_slide_transition || 'fade');
+    const transitions = ['fade', 'slide_left', 'slide_right', 'slide_up', 'slide_down', 'zoom_in', 'zoom_out'];
+    const transition = transitions.includes(requestedTransition) ? requestedTransition : 'fade';
+    const loop = settings.background_slideshow_loop !== 'no' && settings.background_slideshow_loop !== false;
 
     const wrapper = document.createElement('div');
     wrapper.className = 'elementor-background-slideshow bydreamy-bg-slideshow';
+    wrapper.dataset.transition = transition;
     wrapper.style.setProperty('--bydreamy-bg-fade', `${fade}ms`);
 
     urls.forEach((url, index) => {
@@ -61,29 +73,66 @@ function initBackgroundSlideshows({ root, cleanups }: ClonedPageContext) {
       if (index === 0) slide.classList.add('is-active');
       wrapper.appendChild(slide);
     });
-
     element.insertBefore(wrapper, element.firstChild);
 
+    const slides = Array.from(wrapper.children) as HTMLElement[];
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let active = 0;
     let interval: number | undefined;
-    if (urls.length > 1) {
-      const slides = Array.from(wrapper.children) as HTMLElement[];
-      let active = 0;
+    const stop = () => {
+      if (!interval) return;
+      window.clearInterval(interval);
+      interval = undefined;
+    };
+    const start = () => {
+      if (slides.length < 2 || motionPreference.matches || interval) return;
       interval = window.setInterval(() => {
+        if (!loop && active === slides.length - 1) {
+          stop();
+          return;
+        }
         slides[active].classList.remove('is-active');
         active = (active + 1) % slides.length;
         slides[active].classList.add('is-active');
       }, duration);
-    }
+    };
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      if (event.matches) stop();
+      else start();
+    };
 
+    start();
+    motionPreference.addEventListener('change', onMotionChange);
     cleanups.push(() => {
-      if (interval) window.clearInterval(interval);
+      stop();
+      motionPreference.removeEventListener('change', onMotionChange);
       wrapper.remove();
     });
   });
 }
 
-function initCountdown({ root, cleanups }: ClonedPageContext) {
+function initCountdown({ page, root, cleanups }: ClonedPageContext) {
   const countdowns = Array.from(root.querySelectorAll<HTMLElement>('.elementor-countdown-wrapper[data-date]'));
+  const homeDate = Array.from(root.querySelectorAll<HTMLElement>('#home .elementor-heading-title'))
+    .map((heading) => heading.textContent?.trim() || '')
+    .find((text) => countdowns.some((wrapper) => countdownTimestampFromDateText(text, Number(wrapper.dataset.date)) !== null));
+
+  if (homeDate) {
+    countdowns.forEach((wrapper) => {
+      const widgetId = wrapper.closest<HTMLElement>('[data-id]')?.dataset.id;
+      if (!widgetId || page.textOverrides?.[`countdown::${widgetId}`]) return;
+      const previous = wrapper.getAttribute('data-date');
+      const timestamp = countdownTimestampFromDateText(homeDate, Number(previous));
+      if (timestamp === null) return;
+      wrapper.setAttribute('data-date', String(timestamp));
+      cleanups.push(() => {
+        if (!wrapper.isConnected) return;
+        if (previous === null) wrapper.removeAttribute('data-date');
+        else wrapper.setAttribute('data-date', previous);
+      });
+    });
+  }
+
   const tick = () => {
     countdowns.forEach((wrapper) => {
       const target = Number(wrapper.getAttribute('data-date')) * 1000;

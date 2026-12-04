@@ -59,6 +59,44 @@ body.cloned-body {
   }
 }
 
+.bydreamy-cloned .ele-extensions-hide-form.elementor-form-fields-wrapper {
+  padding: 14px;
+  border: 1px solid var(--brand-line);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.bydreamy-cloned .custom-sucess-message {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #365636;
+  border-radius: 4px;
+  background: #365636;
+  color: #f7f1de;
+  font: 600 12px/1.5 var(--font-sans);
+}
+
+.bydreamy-cloned .custom-sucess-message[hidden] {
+  display: none !important;
+}
+
+.bydreamy-cloned #realtime-comments .bydreamy-wish {
+  padding: 12px;
+  border: 1px solid var(--brand-line);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--brand-ink);
+}
+
+.bydreamy-cloned #realtime-comments .bydreamy-wish strong,
+.bydreamy-cloned #realtime-comments .bydreamy-wish p {
+  color: var(--brand-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bydreamy-cloned .bydreamy-bg-slideshow .bydreamy-bg-slide { transition: none; }
+}
+
 /* Pemutar video yang dibuat ulang dari data-settings Elementor. */
 .bydreamy-cloned .elementor-video iframe,
 .bydreamy-cloned .elementor-video video,
@@ -150,11 +188,38 @@ body.cloned-body {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity var(--bydreamy-bg-fade, 1500ms) ease-in-out;
+  transition:
+    opacity var(--bydreamy-bg-fade, 1500ms) ease-in-out,
+    transform var(--bydreamy-bg-fade, 1500ms) ease-in-out;
+}
+
+.bydreamy-cloned .bydreamy-bg-slideshow[data-transition='slide_left'] .bydreamy-bg-slide {
+  transform: translateX(100%);
+}
+
+.bydreamy-cloned .bydreamy-bg-slideshow[data-transition='slide_right'] .bydreamy-bg-slide {
+  transform: translateX(-100%);
+}
+
+.bydreamy-cloned .bydreamy-bg-slideshow[data-transition='slide_up'] .bydreamy-bg-slide {
+  transform: translateY(100%);
+}
+
+.bydreamy-cloned .bydreamy-bg-slideshow[data-transition='slide_down'] .bydreamy-bg-slide {
+  transform: translateY(-100%);
+}
+
+.bydreamy-cloned .bydreamy-bg-slideshow[data-transition='zoom_in'] .bydreamy-bg-slide {
+  transform: scale(1.08);
+}
+
+.bydreamy-cloned .bydreamy-bg-slideshow[data-transition='zoom_out'] .bydreamy-bg-slide {
+  transform: scale(0.92);
 }
 
 .bydreamy-cloned .bydreamy-bg-slideshow .bydreamy-bg-slide.is-active {
   opacity: 1;
+  transform: none;
 }
 
 /* Widget gambar bergaya garis pemisah (`.divider`) di CSS Elementor dipaksa

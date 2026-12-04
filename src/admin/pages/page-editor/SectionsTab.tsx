@@ -3,6 +3,7 @@ import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'r
 import type { MediaRecord } from '../../../data/types';
 import { uploadImageToMedia, uploadMediaToMedia } from '../../../services/store';
 import { HIDDEN_IMAGE_VALUE, resolveImageOverrides } from '../../../utils/imageOverrides';
+import { COUNTDOWN_TIME_ZONE, countdownInputValue, countdownTimestamp } from '../../../utils/countdown';
 import { mediaFontFamily, mediaFontFamilyName } from '../../../utils/mediaFont';
 import type { PageImageGroup } from '../../../utils/pageAssets';
 import { MediaPicker } from '../../ui';
@@ -30,7 +31,6 @@ const HIDDEN_PREFIX = 'hidden::';
 const CUSTOM_PREFIX = 'custom::';
 const GIFT_ACCOUNT_PREFIX = 'gift-account::';
 const COUNTDOWN_PREFIX = 'countdown::';
-const COUNTDOWN_TIME_ZONE = 'Asia/Jakarta';
 const HEADING_GROUP_ORDER = ['gift-accounts', 'gift-confirmation', 'gift-delivery', 'gift-recommendations'];
 
 interface GiftAccount {
@@ -72,55 +72,6 @@ const FONT_OPTIONS: { label: string; value: string }[] = [
   { label: 'Great Vibes', value: '"Great Vibes", cursive' },
   { label: 'Alex Brush', value: '"Alex Brush", cursive' },
 ];
-
-function countdownInputValue(timestamp: number): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: COUNTDOWN_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date(timestamp * 1000));
-  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value])) as Record<string, string>;
-  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
-}
-
-function countdownTimestamp(value: string): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
-  if (!match) return null;
-
-  const [year, month, day, hour, minute] = match.slice(1).map(Number);
-  const requestedUtc = Date.UTC(year, month - 1, day, hour, minute);
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: COUNTDOWN_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  });
-  let timestamp = requestedUtc;
-
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const parts = formatter.formatToParts(new Date(timestamp));
-    const values = Object.fromEntries(parts.map(({ type, value }) => [type, value])) as Record<string, string>;
-    const representedUtc = Date.UTC(
-      Number(values.year),
-      Number(values.month) - 1,
-      Number(values.day),
-      Number(values.hour),
-      Number(values.minute),
-      Number(values.second),
-    );
-    timestamp += requestedUtc - representedUtc;
-  }
-
-  return Math.floor(timestamp / 1000);
-}
 
 const TAG_LABELS: Record<string, string> = {
   h1: 'Judul utama',

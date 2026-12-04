@@ -15,7 +15,7 @@ function normalizeAssetRef(value: string): string {
 
 function assetRefsOf(element: HTMLElement): string[] {
   const refs: string[] = [];
-  ['src', 'data-src', 'data-thumbnail', 'srcset', 'style', 'data-settings'].forEach((attr) => {
+  ['src', 'data-src', 'data-thumbnail', 'srcset', 'href', 'style', 'data-settings'].forEach((attr) => {
     const value = element.getAttribute(attr);
     if (value) refs.push(value);
   });
@@ -37,7 +37,17 @@ function hideImageRefs(root: HTMLElement, keys: string[], cleanups: Cleanup[]) {
   if (!normalizedKeys.length) return;
   const matches = (value: string) => {
     const normalized = normalizeAssetRef(value);
-    return normalizedKeys.some((key) => normalized.includes(key));
+    return normalizedKeys.some((key) => normalized === key || normalized.endsWith(`/${key}`));
+  };
+  const hiddenTargets = new Set<HTMLElement>();
+  const hide = (target: HTMLElement) => {
+    if (hiddenTargets.has(target)) return;
+    hiddenTargets.add(target);
+    const previous = target.style.display;
+    target.style.display = 'none';
+    cleanups.push(() => {
+      target.style.display = previous;
+    });
   };
 
   root.querySelectorAll<HTMLElement>('img, source, [data-thumbnail], [style], [data-settings]').forEach((element) => {
@@ -47,11 +57,12 @@ function hideImageRefs(root: HTMLElement, keys: string[], cleanups: Cleanup[]) {
     if (videoWidget) {
       // Widget video (YouTube/Vimeo/file) tidak punya <img>: sembunyikan
       // seluruh widget-nya, bukan sekadar mengosongkan background.
-      const previous = videoWidget.style.display;
-      videoWidget.style.display = 'none';
-      cleanups.push(() => {
-        videoWidget.style.display = previous;
-      });
+      hide(videoWidget);
+      return;
+    }
+    const galleryItem = element.closest<HTMLElement>('.e-gallery-item');
+    if (galleryItem) {
+      hide(galleryItem);
       return;
     }
     if ((tag !== 'IMG' && tag !== 'SOURCE') && (element.hasAttribute('style') || element.hasAttribute('data-settings'))) {
@@ -63,11 +74,7 @@ function hideImageRefs(root: HTMLElement, keys: string[], cleanups: Cleanup[]) {
       return;
     }
     const target = imageHideTarget(element);
-    const previous = target.style.display;
-    target.style.display = 'none';
-    cleanups.push(() => {
-      target.style.display = previous;
-    });
+    hide(target);
   });
 }
 
@@ -188,38 +195,113 @@ function captureText(target: HTMLElement): () => void {
 }
 
 function syncGiftDestinationOptions(root: HTMLElement, cleanups: Cleanup[]) {
-  const giftList = root.querySelector<HTMLElement>('.elementor-324494 #gift-list');
+  const giftList = root.querySelector<HTMLElement>('#gift-list');
   const select = giftList?.querySelector<HTMLSelectElement>('.wdp-wa-form select.wdp-form-option');
   if (!giftList || !select) return;
 
-  const destinations = Array.from(giftList.children)
-    .filter(
-      (element): element is HTMLElement =>
-        element instanceof HTMLElement && element.matches('.giftCard') && !element.classList.contains('hiddenn'),
-    )
+  const banks: Array<{ pattern: RegExp; label: string }> = [
+    { pattern: /sea.?bank/i, label: 'SeaBank' },
+    { pattern: /mandiri/i, label: 'Mandiri' },
+    { pattern: /bca/i, label: 'BCA' },
+    { pattern: /bni/i, label: 'BNI' },
+    { pattern: /bri/i, label: 'BRI' },
+    { pattern: /go.?pay/i, label: 'GoPay' },
+    { pattern: /dana/i, label: 'DANA' },
+    { pattern: /ovo/i, label: 'OVO' },
+    { pattern: /shopee.?pay/i, label: 'ShopeePay' },
+  ];
+  const bankOptionPattern = /\b(?:bca|bni|bri|mandiri|sea.?bank|go.?pay|dana|ovo|shopee.?pay)\b/i;
+  const namedCards = Array.from(giftList.querySelectorAll<HTMLElement>('.giftCard, .adm-custom-gift-card'));
+  const cards = namedCards.length
+    ? namedCards
+    : Array.from(giftList.children).filter(
+        (element): element is HTMLElement => element instanceof HTMLElement && Boolean(element.querySelector('.wdp-copy-btn')),
+      );
+  const destinations = cards
+    .filter((card) => !card.classList.contains('hiddenn') && getComputedStyle(card).display !== 'none')
     .map((card) => {
-      const details = Array.from(card.querySelectorAll('.elementor-widget-text-editor p'))
-        .map((paragraph) => paragraph.textContent?.replace(/\s+/g, ' ').trim() || '')
+      const details = Array.from(card.querySelectorAll('.elementor-heading-title, .elementor-widget-text-editor p'))
+        .map((detail) => detail.textContent?.replace(/\s+/g, ' ').trim() || '')
         .filter(Boolean);
-      return details.length >= 2 ? `${details[0]} - ${details[1]}` : '';
+      const accountNumber = details.find(
+        (detail) => /^\d[\d\s.-]*$/.test(detail) && detail.replace(/\D/g, '').length >= 6,
+      );
+      if (!accountNumber) return '';
+
+      const logo = card.querySelector<HTMLImageElement>('.elementor-widget-image img');
+      const logoDescription = `${logo?.alt || ''} ${logo?.getAttribute('src') || ''} ${logo?.getAttribute('srcset') || ''}`;
+      const bank = banks.find(({ pattern }) => pattern.test(logoDescription))?.label ||
+        details.find((detail) => banks.some(({ pattern }) => pattern.test(detail)));
+      const holder = details.find(
+        (detail) => detail !== accountNumber && /[a-z]/i.test(detail) && !banks.some(({ pattern }) => pattern.test(detail)),
+      );
+      return [bank, accountNumber, holder ? `a.n. ${holder}` : ''].filter(Boolean).join(' - ');
     })
-    .filter(Boolean);
+    .filter((destination, index, all) => Boolean(destination) && all.indexOf(destination) === index);
 
   if (!destinations.length) return;
 
   const previousOptions = Array.from(select.options, (option) => option.cloneNode(true) as HTMLOptionElement);
   const previousValue = select.value;
-  const placeholder = document.createElement('option');
-  placeholder.value = '';
-  placeholder.textContent = 'Pilih rekening atau alamat tujuan';
-  placeholder.disabled = true;
-  placeholder.selected = true;
-  select.replaceChildren(placeholder, ...destinations.map((destination) => new Option(destination, destination)));
-  select.value = '';
+  const isPlaceholder = (option: HTMLOptionElement) =>
+    option.disabled || /rekening\/alamat tujuan|pilih/i.test(option.textContent || '');
+  const placeholders = previousOptions.filter(isPlaceholder);
+  const extras = previousOptions.filter((option) =>
+    !isPlaceholder(option) &&
+    !bankOptionPattern.test(`${option.value} ${option.textContent || ''}`) &&
+    !/\d{6,}/.test(`${option.value} ${option.textContent || ''}`),
+  );
+  const accountOptions = destinations.map((destination) => new Option(destination, destination));
+  const nextOptions = [...placeholders, ...accountOptions, ...extras];
+  select.replaceChildren(...nextOptions);
+  select.value = nextOptions.some((option) => option.value === previousValue) ? previousValue : placeholders[0]?.value || '';
 
   cleanups.push(() => {
     select.replaceChildren(...previousOptions);
     select.value = previousValue;
+  });
+}
+
+function hasVisibleGiftContent(card: HTMLElement): boolean {
+  return Array.from(card.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6, p, img, a')).some((element) => {
+    const style = getComputedStyle(element);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    if (element instanceof HTMLImageElement) return Boolean(element.currentSrc || element.src);
+    return Boolean(element.textContent?.replace(/\s+/g, ' ').trim());
+  });
+}
+
+/** Sembunyikan kartu dan tombol katalog kado jika semua produknya dimatikan di editor. */
+function hideEmptyGiftRegistry(root: HTMLElement, cleanups: Cleanup[]) {
+  const registry = root.querySelector<HTMLElement>('#gift-registry');
+  if (!registry) return;
+
+  const productCards = Array.from(registry.querySelectorAll<HTMLElement>('.giftCard:not(.hiddenn)'));
+  if (!productCards.length || productCards.some(hasVisibleGiftContent)) return;
+
+  const emptyContainers = new Set<HTMLElement>();
+  productCards.forEach((card) => {
+    let container = card;
+    while (container.parentElement && container.parentElement !== registry) container = container.parentElement;
+    emptyContainers.add(container);
+  });
+
+  const hidden: Array<{ element: HTMLElement; display: string }> = [];
+  const hide = (element: HTMLElement) => {
+    if (hidden.some(({ element: target }) => target === element)) return;
+    hidden.push({ element, display: element.style.display });
+    element.style.display = 'none';
+  };
+
+  emptyContainers.forEach(hide);
+  registry.querySelectorAll<HTMLElement>('.elementor-widget-button').forEach((widget) => {
+    if (/lihat semua kado/i.test(widget.textContent || '')) hide(widget);
+  });
+
+  cleanups.push(() => {
+    hidden.forEach(({ element, display }) => {
+      if (element.isConnected) element.style.display = display;
+    });
   });
 }
 
@@ -360,6 +442,7 @@ export function applyPageState({ page, root, cleanups }: ClonedPageContext) {
   });
 
   syncGiftDestinationOptions(root, cleanups);
+  hideEmptyGiftRegistry(root, cleanups);
 
   Object.entries(page.fontOverrides || {}).forEach(([id, font]) => {
     if (!font) return;

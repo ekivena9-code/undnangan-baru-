@@ -223,10 +223,12 @@ async function renderCheckinPanel(root: HTMLElement, token: string, name: string
 function showSuccess(root: HTMLElement, openMessage: OpenMessage, name: string) {
   const success = root.querySelector<HTMLElement>('.custom-sucess-message');
   if (success) {
+    success.hidden = false;
     success.style.display = 'block';
     window.setTimeout(() => {
       success.style.display = '';
-    }, 4500);
+      success.hidden = true;
+    }, 2200);
     return;
   }
   openMessage('RSVP terkirim', `Terima kasih ${name}, konfirmasi dan ucapan kamu sudah tersimpan.`);
@@ -236,6 +238,23 @@ export function initInvitation({ page, root, cleanups }: ClonedPageContext, open
   const coverButton = root.querySelector<HTMLElement>('#tombol-buka');
   const audio = root.querySelector<HTMLAudioElement>('audio#song, audio');
   let invitationOpened = false;
+
+  const successMessage = root.querySelector<HTMLElement>('.custom-sucess-message');
+  if (successMessage) {
+    const previousHidden = successMessage.hidden;
+    const previousRole = successMessage.getAttribute('role');
+    const previousLive = successMessage.getAttribute('aria-live');
+    successMessage.hidden = true;
+    successMessage.setAttribute('role', 'status');
+    successMessage.setAttribute('aria-live', 'polite');
+    cleanups.push(() => {
+      successMessage.hidden = previousHidden;
+      if (previousRole === null) successMessage.removeAttribute('role');
+      else successMessage.setAttribute('role', previousRole);
+      if (previousLive === null) successMessage.removeAttribute('aria-live');
+      else successMessage.setAttribute('aria-live', previousLive);
+    });
+  }
 
   // Skrip bawaan template menyalakan musik saat DOM ready atau saat tab aktif
   // kembali. Tahan sampai sampul dibuka agar undangan tidak bersuara sendiri.

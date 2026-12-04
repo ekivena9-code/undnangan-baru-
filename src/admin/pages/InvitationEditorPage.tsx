@@ -16,7 +16,7 @@ import { parseSections } from './page-editor/parseSections';
 import { SectionsTab } from './page-editor/SectionsTab';
 import { usePageAssets } from './page-editor/usePageAssets';
 
-type InvitationEditorTab = 'sections' | 'images';
+type InvitationEditorTab = 'sections' | 'images' | 'details';
 
 interface InvitationDraft {
   label: string;
@@ -175,6 +175,7 @@ export function InvitationEditorPage() {
             items={[
               { id: 'sections', label: `Section & Teks (${sections.length})` },
               { id: 'images', label: `Gambar & Aset (${assets.groups.length})` },
+              { id: 'details', label: 'Info Undangan' },
             ]}
             value={tab}
             onChange={setTab}
@@ -189,40 +190,6 @@ export function InvitationEditorPage() {
           >
             <fieldset disabled={readOnly} className="adm-editor-fieldset">
               <div className="adm-stack">
-            <Card title="Info undangan" subtitle="Dipakai di daftar pengelola, tautan tamu, dan mesin pencari.">
-              <div className="adm-form-grid">
-                <Field label="Nama acara" hint="Contoh: Bagas & Naila">
-                  <input
-                    className="adm-input-plain"
-                    value={draft.label}
-                    required
-                    onChange={(event) => setField('label', event.target.value)}
-                  />
-                </Field>
-                <Field label="Slug tautan" hint={`Tautan tamu: ${INVITATION_PREFIX}${slug || 'nama-acara'}`}>
-                  <input
-                    className="adm-input-plain"
-                    value={draft.slug}
-                    onChange={(event) => setField('slug', event.target.value)}
-                  />
-                </Field>
-                <Field label="Judul SEO">
-                  <input
-                    className="adm-input-plain"
-                    value={draft.title}
-                    onChange={(event) => setField('title', event.target.value)}
-                  />
-                </Field>
-                <Field label="Deskripsi">
-                  <input
-                    className="adm-input-plain"
-                    value={draft.description}
-                    onChange={(event) => setField('description', event.target.value)}
-                  />
-                </Field>
-              </div>
-            </Card>
-
             <Card
               title={`Isi undangan (${sections.length} bagian)`}
               subtitle="Form ini mengikuti susunan template yang dipilih. Ubah teks, foto, atau sembunyikan bagian."
@@ -266,6 +233,52 @@ export function InvitationEditorPage() {
               />
             </fieldset>
           </div>
+
+          <div
+            role="tabpanel"
+            id="adm-invitation-panel-details"
+            aria-labelledby="adm-invitation-tab-details"
+            tabIndex={0}
+            hidden={tab !== 'details'}
+          >
+            <fieldset disabled={readOnly} className="adm-editor-fieldset">
+              <div className="adm-stack">
+                <Card title="Info undangan" subtitle="Dipakai di daftar pengelola, tautan tamu, dan mesin pencari.">
+                  <div className="adm-form-grid">
+                    <Field label="Nama acara" hint="Contoh: Bagas & Naila">
+                      <input
+                        className="adm-input-plain"
+                        value={draft.label}
+                        required
+                        onChange={(event) => setField('label', event.target.value)}
+                      />
+                    </Field>
+                    <Field label="Slug tautan" hint={`Tautan tamu: ${INVITATION_PREFIX}${slug || 'nama-acara'}`}>
+                      <input
+                        className="adm-input-plain"
+                        value={draft.slug}
+                        onChange={(event) => setField('slug', event.target.value)}
+                      />
+                    </Field>
+                    <Field label="Judul SEO">
+                      <input
+                        className="adm-input-plain"
+                        value={draft.title}
+                        onChange={(event) => setField('title', event.target.value)}
+                      />
+                    </Field>
+                    <Field label="Deskripsi">
+                      <input
+                        className="adm-input-plain"
+                        value={draft.description}
+                        onChange={(event) => setField('description', event.target.value)}
+                      />
+                    </Field>
+                  </div>
+                </Card>
+              </div>
+            </fieldset>
+          </div>
         </div>
 
         <aside className="adm-editor__side">
@@ -301,7 +314,7 @@ export function InvitationEditorPage() {
             <button type="button" className="adm-btn adm-btn--dark" onClick={save} disabled={readOnly}>
               <Save size={15} /> Simpan Perubahan
             </button>
-            <p className="adm-field__hint">Menyimpan perubahan dari kedua tab editor.</p>
+            <p className="adm-field__hint">Menyimpan perubahan dari semua tab editor.</p>
           </Card>
         </aside>
       </div>

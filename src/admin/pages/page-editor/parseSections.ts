@@ -48,6 +48,43 @@ function cleanText(value: string | null | undefined): string {
   return (value || '').replace(/\s+/g, ' ').trim();
 }
 
+function isInstagramButton(target: Element): boolean {
+  const link = target.closest('a[href]');
+  return /instagram|@username/i.test(`${link?.getAttribute('href') || ''} ${cleanText(target.textContent)}`);
+}
+
+const HIDDEN_VIEWPORT_CLASSES = ['elementor-hidden-desktop', 'elementor-hidden-tablet', 'elementor-hidden-mobile'];
+
+function isHiddenTarget(element: Element, section: Element): boolean {
+  let current: Element | null = element;
+  while (current) {
+    const style = current.getAttribute('style') || '';
+    const hiddenInlineStyle = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:!important\s*)?(?:;|$)/i.test(
+      style,
+    );
+    if (
+      current.hasAttribute('hidden') ||
+      current.getAttribute('aria-hidden') === 'true' ||
+      current.classList.contains('d-none') ||
+      HIDDEN_VIEWPORT_CLASSES.every((className) => current.classList.contains(className)) ||
+      hiddenInlineStyle
+    ) {
+      return true;
+    }
+    if (current === section) break;
+    current = current.parentElement;
+  }
+  return false;
+}
+
+function visibleSectionContent(section: Element): Element {
+  const content = section.cloneNode(true) as Element;
+  content.querySelectorAll('*').forEach((element) => {
+    if (isHiddenTarget(element, content)) element.remove();
+  });
+  return content;
+}
+
 /** Cari heading terdekat sebelum widget gambar, misalnya "Naila" atau "Bagas". */
 function precedingHeading(widget: Element, section: Element): string {
   let node: Element | null = widget;
@@ -101,6 +138,8 @@ function appendEditableTextTargets(section: Element, headings: SectionHeading[])
   EDITABLE_TEXT_TARGETS.forEach(({ selector, tag, label, linkChild }) => {
     section.querySelectorAll(selector).forEach((match) => {
       const target = linkChild ? match.querySelector('a') || match : match;
+      if (isHiddenTarget(target, section)) return;
+      if (label === 'Teks tombol' && !isInstagramButton(target)) return;
       const text = cleanText(target.textContent);
       const widget = target.closest('[data-widget_type][data-id]');
       const widgetId = widget?.getAttribute('data-id');
@@ -335,10 +374,28 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
     const openingSections = [coverVisual, ...fixedCoverSections, header].filter(
       (section, index, all) => Boolean(section && !sections.includes(section) && all.indexOf(section) === index),
     );
-    sections = [...openingSections, ...sections];
+    sections = [...openingSections, ...sections].filter((section) => !isHiddenTarget(section, section));
+    sections = sections.flatMap((section) => {
+      const nestedSections = Array.from(section.querySelectorAll<HTMLElement>('[id]')).filter((candidate) => {
+        if (!isSection(candidate) || isHiddenTarget(candidate, section)) return false;
+        const hasVisibleHeading = Array.from(candidate.querySelectorAll('.elementor-heading-title')).some(
+          (heading) => !isHiddenTarget(heading, candidate),
+        );
+        if (!hasVisibleHeading) return false;
+
+        let ancestor = candidate.parentElement;
+        while (ancestor && ancestor !== section) {
+          if (isSection(ancestor) && ancestor.hasAttribute('id')) return false;
+          ancestor = ancestor.parentElement;
+        }
+        return true;
+      });
+      return nestedSections.length > 1 ? nestedSections : [section];
+    });
 
     return sections.map((section, index) => {
-      const headings = Array.from(section.querySelectorAll('.elementor-heading-title'))
+      const content = visibleSectionContent(section);
+      const headings = Array.from(content.querySelectorAll('.elementor-heading-title'))
         .map((heading) => {
           const holder = heading.closest('[data-id]');
           const id = holder?.getAttribute('data-id') || '';
@@ -350,10 +407,10 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
           };
         })
         .filter(Boolean) as SectionInfo['headings'];
-      appendEditableTextTargets(section, headings);
+      appendEditableTextTargets(content, headings);
 
       const firstHeading = headings[0]?.text;
-      const widget = section.querySelector('[data-widget_type]')?.getAttribute('data-widget_type') || '';
+      const widget = content.querySelector('[data-widget_type]')?.getAttribute('data-widget_type') || '';
       const anchor = section.getAttribute('id') || '';
       const sectionLabel =
         section === coverVisual
@@ -374,23 +431,23 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
         anchor === 'couple' || headings.some((heading) => /bride\s*&\s*groom/i.test(heading.text));
       const isGallery =
         anchor === 'gallery' ||
-        Boolean(section.querySelector('.e-gallery, .elementor-gallery')) ||
+        Boolean(content.querySelector('.e-gallery, .elementor-gallery')) ||
         headings.some((heading) => /our moment/i.test(heading.text));
 
       const elementIds = new Set<string>();
-      const sectionId = section.getAttribute('data-id');
+      const sectionId = content.getAttribute('data-id');
       if (sectionId) elementIds.add(sectionId);
-      section.querySelectorAll('[data-id]').forEach((element) => {
+      content.querySelectorAll('[data-id]').forEach((element) => {
         const id = element.getAttribute('data-id');
         if (id) elementIds.add(id);
       });
 
       // Foto konten (cover, pengantin, galeri) + background CSS yang menempel
       // pada element di section ini, supaya foto cover tidak "hilang" di tab aset.
-      const htmlImages = collectPageImages(section.outerHTML);
+      const htmlImages = collectPageImages(content.outerHTML);
       const cssBackgrounds = collectCssBackgrounds(cssText, elementIds);
       const images = labelImages(
-        section,
+        content,
         index,
         sectionLabel,
         isCover,
@@ -399,7 +456,7 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
         mergePageImageGroups(htmlImages, cssBackgrounds),
       );
 
-      const { videos, audios } = collectSectionMedia(section.outerHTML);
+      const { videos, audios } = collectSectionMedia(content.outerHTML);
       const labeledVideos = videos.map((group, videoIndex) => ({
         ...group,
         role: 'video' as const,
@@ -418,7 +475,7 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
         label: audios.length > 1 ? `Musik ${audioIndex + 1}` : 'Musik Undangan',
       }));
       const countdowns = new Map<string, SectionCountdown>();
-      section.querySelectorAll<HTMLElement>('.elementor-countdown-wrapper[data-date]').forEach((wrapper) => {
+      content.querySelectorAll<HTMLElement>('.elementor-countdown-wrapper[data-date]').forEach((wrapper) => {
         const widget = wrapper.closest<HTMLElement>('[data-widget_type][data-id]');
         const id = widget?.getAttribute('data-id');
         const timestamp = Number(wrapper.getAttribute('data-date'));
@@ -430,7 +487,7 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
         label: sectionLabel,
         headings: sectionHeadings,
         media: [...images, ...labeledVideos, ...labeledAudios],
-        links: collectSectionLinks(section, sectionLabel),
+        links: collectSectionLinks(content, sectionLabel),
         countdowns: Array.from(countdowns.values()),
       };
     });
