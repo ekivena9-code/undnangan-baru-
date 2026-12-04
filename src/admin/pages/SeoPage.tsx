@@ -6,7 +6,7 @@ import { isInvitation } from '../../utils/invitations';
 import { useDatabase, updateSettings } from '../../services/store';
 import { PageHeader, StatusPill } from '../ui';
 
-export function SeoPage() {
+export function SeoPage({ embedded = false }: { embedded?: boolean }) {
   const db = useDatabase();
   const [form, setForm] = useState({ seoTitle: db.settings.seoTitle, seoDescription: db.settings.seoDescription, seoKeywords: db.settings.seoKeywords });
   const [saved, setSaved] = useState(false);
@@ -38,24 +38,38 @@ export function SeoPage() {
 
   return (
     <div className="adm-page">
-      <PageHeader
-        eyebrow="Website"
-        title="SEO & Metadata"
-        description="Atur metadata default website dan tinjau judul setiap halaman."
-        actions={
-          <>
-            {saved && <span className="adm-saved">Tersimpan ✓</span>}
-            <button type="button" className="adm-btn adm-btn--dark" onClick={save}>
-              <Save size={15} /> Simpan SEO
-            </button>
-          </>
-        }
-      />
+      {!embedded && (
+        <PageHeader
+          eyebrow="Website"
+          title="SEO & Metadata"
+          description="Atur metadata default website dan tinjau judul setiap halaman."
+          actions={
+            <>
+              {saved && <span className="adm-saved">Tersimpan ✓</span>}
+              <button type="button" className="adm-btn adm-btn--dark" onClick={save}>
+                <Save size={15} /> Simpan SEO
+              </button>
+            </>
+          }
+        />
+      )}
 
       <div className="adm-grid adm-grid--seo">
         <section className="adm-panel">
-          <h2 className="adm-panel__title">Metadata utama</h2>
-          <p className="adm-panel__desc">Dipakai pada halaman React dan sebagai fallback halaman lain.</p>
+          <div className="adm-panel__head">
+            <div>
+              <h2 className="adm-panel__title">Metadata utama</h2>
+              <p className="adm-panel__desc">Dipakai pada halaman React dan sebagai fallback halaman lain.</p>
+            </div>
+            {embedded && (
+              <div className="adm-inline">
+                {saved && <span className="adm-saved">Tersimpan ✓</span>}
+                <button type="button" className="adm-btn adm-btn--dark" onClick={save}>
+                  <Save size={15} /> Simpan SEO
+                </button>
+              </div>
+            )}
+          </div>
           <label className="adm-input-block">
             <span>SEO title <em className={titleOk ? 'is-ok' : 'is-warn'}>{form.seoTitle.length}/65</em></span>
             <input value={form.seoTitle} onChange={(event) => setForm({ ...form, seoTitle: event.target.value })} />

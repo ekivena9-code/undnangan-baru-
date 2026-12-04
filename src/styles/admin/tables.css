@@ -266,6 +266,12 @@
   font-weight: 600;
 }
 
+.adm-input-plain.is-error,
+.adm-price-input.is-error {
+  border-color: #c0392b;
+  box-shadow: 0 0 0 2px rgb(192 57 43 / 12%);
+}
+
 .adm-price-summary {
   margin: 0;
   color: var(--adm-muted);

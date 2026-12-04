@@ -187,6 +187,42 @@ function captureText(target: HTMLElement): () => void {
   };
 }
 
+function syncGiftDestinationOptions(root: HTMLElement, cleanups: Cleanup[]) {
+  const giftList = root.querySelector<HTMLElement>('.elementor-324494 #gift-list');
+  const select = giftList?.querySelector<HTMLSelectElement>('.wdp-wa-form select.wdp-form-option');
+  if (!giftList || !select) return;
+
+  const destinations = Array.from(giftList.children)
+    .filter(
+      (element): element is HTMLElement =>
+        element instanceof HTMLElement && element.matches('.giftCard') && !element.classList.contains('hiddenn'),
+    )
+    .map((card) => {
+      const details = Array.from(card.querySelectorAll('.elementor-widget-text-editor p'))
+        .map((paragraph) => paragraph.textContent?.replace(/\s+/g, ' ').trim() || '')
+        .filter(Boolean);
+      return details.length >= 2 ? `${details[0]} - ${details[1]}` : '';
+    })
+    .filter(Boolean);
+
+  if (!destinations.length) return;
+
+  const previousOptions = Array.from(select.options, (option) => option.cloneNode(true) as HTMLOptionElement);
+  const previousValue = select.value;
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = 'Pilih rekening atau alamat tujuan';
+  placeholder.disabled = true;
+  placeholder.selected = true;
+  select.replaceChildren(placeholder, ...destinations.map((destination) => new Option(destination, destination)));
+  select.value = '';
+
+  cleanups.push(() => {
+    select.replaceChildren(...previousOptions);
+    select.value = previousValue;
+  });
+}
+
 /**
  * Mirrors the document state a fresh WordPress request would have: body
  * classes, page title, scroll position, section visibility and copy edits.
@@ -322,6 +358,8 @@ export function applyPageState({ page, root, cleanups }: ClonedPageContext) {
     } else target.textContent = text;
     cleanups.push(restore);
   });
+
+  syncGiftDestinationOptions(root, cleanups);
 
   Object.entries(page.fontOverrides || {}).forEach(([id, font]) => {
     if (!font) return;

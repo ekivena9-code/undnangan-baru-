@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Eye, MessageSquareHeart, Save, Share2 } from 'lucide-react';
 import type { PageRecord } from '../../data/types';
@@ -9,7 +9,7 @@ import { saveInvitationPage } from '../../services/supabase';
 import { slugify } from '../../utils/format';
 import { INVITATION_PREFIX, invitationRoute, isInvitation } from '../../utils/invitations';
 import { resolveMediaRef } from '../../utils/mediaRef';
-import { Card, Field, StatusPill } from '../ui';
+import { AdminTabs, Card, Field, StatusPill } from '../ui';
 import { InvitationShareModal } from './InvitationShareModal';
 import { ImagesTab } from './page-editor/ImagesTab';
 import { parseSections } from './page-editor/parseSections';
@@ -73,15 +73,6 @@ export function InvitationEditorPage() {
 
   const setField = <K extends keyof InvitationDraft>(key: K, value: InvitationDraft[K]) =>
     setDraft((current) => (current ? { ...current, [key]: value } : current));
-
-  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, current: InvitationEditorTab) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const next = current === 'sections' ? 'images' : 'sections';
-    const selected = event.key === 'Home' ? 'sections' : event.key === 'End' ? 'images' : next;
-    setTab(selected);
-    document.getElementById(`adm-invitation-tab-${selected}`)?.focus();
-  };
 
   const save = async () => {
     if (readOnly || !invitation || !draft) return;
@@ -178,34 +169,24 @@ export function InvitationEditorPage() {
 
       <div className="adm-editor">
         <div className="adm-editor__main">
-          <div className="adm-tabs" role="tablist" aria-label="Bagian editor undangan">
-            <button
-              type="button"
-              role="tab"
-              id="adm-invitation-tab-sections"
-              aria-selected={tab === 'sections'}
-              tabIndex={tab === 'sections' ? 0 : -1}
-              className={tab === 'sections' ? 'is-active' : undefined}
-              onClick={() => setTab('sections')}
-              onKeyDown={(event) => onTabKeyDown(event, 'sections')}
-            >
-              Section &amp; Teks ({sections.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="adm-invitation-tab-images"
-              aria-selected={tab === 'images'}
-              tabIndex={tab === 'images' ? 0 : -1}
-              className={tab === 'images' ? 'is-active' : undefined}
-              onClick={() => setTab('images')}
-              onKeyDown={(event) => onTabKeyDown(event, 'images')}
-            >
-              Gambar &amp; Aset ({assets.groups.length})
-            </button>
-          </div>
+          <AdminTabs<InvitationEditorTab>
+            ariaLabel="Bagian editor undangan"
+            idPrefix="adm-invitation"
+            items={[
+              { id: 'sections', label: `Section & Teks (${sections.length})` },
+              { id: 'images', label: `Gambar & Aset (${assets.groups.length})` },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
 
-          <div role="tabpanel" aria-labelledby="adm-invitation-tab-sections" hidden={tab !== 'sections'}>
+          <div
+            role="tabpanel"
+            id="adm-invitation-panel-sections"
+            aria-labelledby="adm-invitation-tab-sections"
+            tabIndex={0}
+            hidden={tab !== 'sections'}
+          >
             <fieldset disabled={readOnly} className="adm-editor-fieldset">
               <div className="adm-stack">
             <Card title="Info undangan" subtitle="Dipakai di daftar pengelola, tautan tamu, dan mesin pencari.">
@@ -214,6 +195,7 @@ export function InvitationEditorPage() {
                   <input
                     className="adm-input-plain"
                     value={draft.label}
+                    required
                     onChange={(event) => setField('label', event.target.value)}
                   />
                 </Field>
@@ -267,7 +249,13 @@ export function InvitationEditorPage() {
             </fieldset>
           </div>
 
-          <div role="tabpanel" aria-labelledby="adm-invitation-tab-images" hidden={tab !== 'images'}>
+          <div
+            role="tabpanel"
+            id="adm-invitation-panel-images"
+            aria-labelledby="adm-invitation-tab-images"
+            tabIndex={0}
+            hidden={tab !== 'images'}
+          >
             <fieldset disabled={readOnly} className="adm-editor-fieldset">
               <ImagesTab
                 groups={assets.groups}
@@ -313,6 +301,7 @@ export function InvitationEditorPage() {
             <button type="button" className="adm-btn adm-btn--dark" onClick={save} disabled={readOnly}>
               <Save size={15} /> Simpan Perubahan
             </button>
+            <p className="adm-field__hint">Menyimpan perubahan dari kedua tab editor.</p>
           </Card>
         </aside>
       </div>

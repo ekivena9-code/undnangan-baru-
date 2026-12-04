@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Save, Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Save, Search, Trash2 } from 'lucide-react';
 import type { PageRecord } from '../../data/types';
 import { rupiah } from '../../utils/format';
+import { parsePositiveInteger, validatePricePair } from '../../utils/price';
 import { updatePage, useDatabase } from '../../services/store';
-import { listBasePrices, setBasePrice } from '../../services/affiliate';
+import { deleteBasePrice, listBasePrices, setBasePrices as saveBasePrices } from '../../services/affiliate';
 import { PageHeader, StatusPill } from '../ui';
 
 interface PriceDraft {
@@ -28,19 +29,20 @@ export function PricesPage() {
   const [error, setError] = useState<string | null>(null);
   const [savingBase, setSavingBase] = useState(false);
 
+  const loadBasePrices = useCallback(async () => {
+    const rows = await listBasePrices();
+    setBasePrices(rows);
+  }, []);
+
   useEffect(() => {
     let active = true;
-    listBasePrices()
-      .then((rows) => {
-        if (active) setBasePrices(rows);
-      })
-      .catch((cause) => {
-        if (active) setError(cause instanceof Error ? cause.message : 'Harga dasar tidak dapat dimuat.');
-      });
+    loadBasePrices().catch((cause) => {
+      if (active) setError(cause instanceof Error ? cause.message : 'Harga dasar tidak dapat dimuat.');
+    });
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadBasePrices]);
 
   const templates = useMemo(
     () => db.pages.filter((page) => page.kind === 'template').sort((a, b) => a.order - b.order),
@@ -53,6 +55,9 @@ export function PricesPage() {
   }, [templates, query]);
 
   const draftFor = (page: PageRecord) => drafts[page.id] ?? draftFromPage(page);
+  const baseDraftFor = (page: PageRecord) =>
+    baseDrafts[page.id] ?? (basePrices[page.id] ? String(basePrices[page.id]) : '');
+
   const changedCount = templates.filter((page) => {
     const draft = drafts[page.id];
     if (!draft) return false;
@@ -60,13 +65,39 @@ export function PricesPage() {
     return draft.price !== initial.price || draft.priceCompare !== initial.priceCompare;
   }).length;
 
-  const baseDraftFor = (page: PageRecord) =>
-    baseDrafts[page.id] ?? (basePrices[page.id] ? String(basePrices[page.id]) : '');
-  const baseChangedCount = templates.filter((page) => {
-    const draft = baseDrafts[page.id];
-    if (draft === undefined) return false;
-    return draft !== (basePrices[page.id] ? String(basePrices[page.id]) : '');
-  }).length;
+  const baseUpserts = useMemo(
+    () =>
+      templates.flatMap((page) => {
+        const raw = baseDrafts[page.id];
+        if (raw === undefined) return [];
+        const trimmed = raw.trim();
+        if (!trimmed) return [];
+        const value = parsePositiveInteger(trimmed);
+        if (value === null) return [];
+        if (basePrices[page.id] === value) return [];
+        return [{ templateId: page.id, basePrice: value, label: page.label }];
+      }),
+    [baseDrafts, basePrices, templates],
+  );
+  const baseDeletes = useMemo(
+    () =>
+      templates.flatMap((page) => {
+        const raw = baseDrafts[page.id];
+        if (raw === undefined) return [];
+        if (raw.trim() !== '') return [];
+        if (!basePrices[page.id]) return [];
+        return [{ templateId: page.id, label: page.label }];
+      }),
+    [baseDrafts, basePrices, templates],
+  );
+  const baseChangedCount = baseUpserts.length + baseDeletes.length;
+
+  const sellingPriceInvalid = (page: PageRecord) => validatePricePair(draftFor(page).price, draftFor(page).priceCompare);
+  const basePriceInvalid = (page: PageRecord) => {
+    const raw = baseDraftFor(page).trim();
+    if (!raw) return null;
+    return parsePositiveInteger(raw) === null ? 'Harga dasar harus berupa angka bulat lebih dari 0.' : null;
+  };
 
   const setDraft = (page: PageRecord, patch: Partial<PriceDraft>) => {
     setDrafts((current) => ({ ...current, [page.id]: { ...(current[page.id] ?? draftFromPage(page)), ...patch } }));
@@ -79,54 +110,57 @@ export function PricesPage() {
     for (const page of templates) {
       const draft = drafts[page.id];
       if (!draft) continue;
-      const price = Number(draft.price);
-      if (!Number.isInteger(price) || price <= 0) {
-        setError(`Harga ${page.label} harus berupa angka lebih dari 0.`);
+      const invalid = validatePricePair(draft.price, draft.priceCompare);
+      if (invalid) {
+        setError(`${page.label}: ${invalid}`);
         return;
       }
-      const priceCompare = draft.priceCompare.trim() === '' ? null : Number(draft.priceCompare);
-      if (priceCompare !== null && (!Number.isInteger(priceCompare) || priceCompare <= price)) {
-        setError(`Harga coret ${page.label} harus kosong atau lebih besar dari harga jual.`);
+      const price = parsePositiveInteger(draft.price)!;
+      const base = basePrices[page.id];
+      if (base && price < base) {
+        setError(`${page.label}: harga jual (Rp ${price.toLocaleString('id-ID')}) di bawah harga dasar (Rp ${base.toLocaleString('id-ID')}).`);
         return;
       }
+      const priceCompare = draft.priceCompare.trim() ? parsePositiveInteger(draft.priceCompare) : null;
       changes.push({ id: page.id, price, priceCompare });
     }
+    if (!changes.length) return;
     changes.forEach(({ id, price, priceCompare }) => updatePage(id, { price, priceCompare }));
     setDrafts({});
-    setNotice(`${changes.length} harga template tersimpan dan tersinkron ke website.`);
+    setNotice(`${changes.length} harga jual tersimpan dan tersinkron ke website.`);
   };
 
   const saveBase = async () => {
-    const changes: { id: number; label: string; value: number }[] = [];
     for (const page of templates) {
-      const draft = baseDrafts[page.id];
-      if (draft === undefined) continue;
-      if (draft.trim() === '') continue;
-      const value = Number(draft);
-      if (!Number.isInteger(value) || value <= 0) {
-        setError(`Harga dasar ${page.label} harus berupa angka lebih dari 0.`);
+      const raw = baseDrafts[page.id];
+      if (raw === undefined) continue;
+      if (raw.trim() && parsePositiveInteger(raw) === null) {
+        setError(`${page.label}: harga dasar harus berupa angka bulat lebih dari 0.`);
         return;
       }
-      if (String(value) === (basePrices[page.id] ? String(basePrices[page.id]) : '')) continue;
-      changes.push({ id: page.id, label: page.label, value });
     }
-    if (!changes.length) return;
+    if (!baseChangedCount) return;
+    if (baseDeletes.length) {
+      const names = baseDeletes.map((item) => item.label).slice(0, 4).join(', ');
+      const more = baseDeletes.length > 4 ? `, +${baseDeletes.length - 4} lainnya` : '';
+      const ok = window.confirm(
+        `Hapus harga dasar untuk ${baseDeletes.length} template (${names}${more})? ` +
+          'Affiliate tidak bisa menjual template itu sampai harga dasar diatur lagi.',
+      );
+      if (!ok) return;
+    }
     setSavingBase(true);
     setError(null);
     setNotice(null);
     try {
-      for (const change of changes) {
-        await setBasePrice(change.id, change.value);
-      }
-      setBasePrices((current) => {
-        const next = { ...current };
-        changes.forEach((change) => {
-          next[change.id] = change.value;
-        });
-        return next;
-      });
+      const savedCount = await saveBasePrices(baseUpserts.map(({ templateId, basePrice }) => ({ templateId, basePrice })));
+      for (const item of baseDeletes) await deleteBasePrice(item.templateId);
+      await loadBasePrices();
       setBaseDrafts({});
-      setNotice(`${changes.length} harga dasar tersimpan (rahasia, hanya admin).`);
+      const parts: string[] = [];
+      if (savedCount) parts.push(`${savedCount} disimpan`);
+      if (baseDeletes.length) parts.push(`${baseDeletes.length} dihapus`);
+      setNotice(`Harga dasar: ${parts.join(', ')}.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Harga dasar tidak dapat disimpan.');
     } finally {
@@ -146,7 +180,7 @@ export function PricesPage() {
               <Save size={15} /> {savingBase ? 'Menyimpan…' : `Simpan Harga Dasar${baseChangedCount > 0 ? ` (${baseChangedCount})` : ''}`}
             </button>
             <button type="button" className="adm-btn adm-btn--dark" onClick={save} disabled={!changedCount}>
-              <Save size={15} /> Simpan Harga{changedCount > 0 ? ` (${changedCount})` : ''}
+              <Save size={15} /> Simpan Harga Jual{changedCount > 0 ? ` (${changedCount})` : ''}
             </button>
           </>
         }
@@ -162,7 +196,7 @@ export function PricesPage() {
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari template…" aria-label="Cari template" />
           </div>
           <p className="adm-price-summary">
-            {templates.length} template · {templates.filter((page) => (page.price ?? 0) > 0).length} sudah ada harga
+            {templates.length} template · {templates.filter((page) => page.status === 'published').length} tayang · {templates.filter((page) => page.status !== 'published').length} draft
           </p>
         </div>
 
@@ -175,13 +209,18 @@ export function PricesPage() {
                 <th className="is-right">Harga jual (Rp)</th>
                 <th className="is-right">Harga coret (Rp)</th>
                 <th className="is-right">Harga dasar affiliate (Rp)</th>
-                <th className="is-right">Tampil di katalog</th>
+                <th className="is-right">Margin min.</th>
               </tr>
             </thead>
             <tbody>
               {visible.map((page) => {
                 const draft = draftFor(page);
-                const preview = Number(draft.price) || 0;
+                const price = parsePositiveInteger(draft.price);
+                const base = basePrices[page.id];
+                const sellingInvalid = sellingPriceInvalid(page);
+                const baseInvalid = basePriceInvalid(page);
+                const belowBase = price != null && base != null && price < base;
+                const margin = price != null && base != null ? price - base : null;
                 return (
                   <tr key={page.id}>
                     <td>
@@ -191,49 +230,71 @@ export function PricesPage() {
                     <td><StatusPill status={page.status === 'published' ? 'published' : 'draft'} /></td>
                     <td className="is-right">
                       <input
-                        className="adm-input-plain adm-price-input"
+                        className={`adm-input-plain adm-price-input${sellingInvalid || belowBase ? ' is-error' : ''}`}
                         type="number"
                         min="1"
+                        step="1"
                         inputMode="numeric"
                         value={draft.price}
                         onChange={(event) => setDraft(page, { price: event.target.value })}
                         aria-label={`Harga jual ${page.label}`}
                       />
+                      {price ? <small>{rupiah(price)}</small> : <small>Belum ada harga</small>}
                     </td>
                     <td className="is-right">
                       <input
-                        className="adm-input-plain adm-price-input"
+                        className={`adm-input-plain adm-price-input${sellingInvalid && draft.priceCompare.trim() ? ' is-error' : ''}`}
                         type="number"
                         min="1"
+                        step="1"
                         inputMode="numeric"
                         value={draft.priceCompare}
                         onChange={(event) => setDraft(page, { priceCompare: event.target.value })}
                         aria-label={`Harga coret ${page.label}`}
                       />
+                      {parsePositiveInteger(draft.priceCompare) ? <small>{rupiah(parsePositiveInteger(draft.priceCompare)!)}</small> : <small>Opsional</small>}
                     </td>
                     <td className="is-right">
-                      <input
-                        className="adm-input-plain adm-price-input"
-                        type="number"
-                        min="1"
-                        inputMode="numeric"
-                        value={baseDraftFor(page)}
-                        placeholder="Belum diatur"
-                        onChange={(event) => {
-                          setBaseDrafts((current) => ({ ...current, [page.id]: event.target.value }));
-                          setNotice(null);
-                          setError(null);
-                        }}
-                        aria-label={`Harga dasar affiliate ${page.label}`}
-                      />
-                      <small>{basePrices[page.id] ? rupiah(basePrices[page.id]) : 'rahasia admin'}</small>
+                      <div className="adm-inline" style={{ justifyContent: 'flex-end', gap: 6 }}>
+                        <input
+                          className={`adm-input-plain adm-price-input${baseInvalid ? ' is-error' : ''}`}
+                          type="number"
+                          min="1"
+                          step="1"
+                          inputMode="numeric"
+                          value={baseDraftFor(page)}
+                          placeholder="Belum diatur"
+                          onChange={(event) => {
+                            setBaseDrafts((current) => ({ ...current, [page.id]: event.target.value }));
+                            setNotice(null);
+                            setError(null);
+                          }}
+                          aria-label={`Harga dasar affiliate ${page.label}`}
+                        />
+                        {base ? (
+                          <button
+                            type="button"
+                            className="adm-icon-btn adm-icon-btn--danger"
+                            title="Hapus harga dasar"
+                            aria-label={`Hapus harga dasar ${page.label}`}
+                            onClick={() => setBaseDrafts((current) => ({ ...current, [page.id]: '' }))}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        ) : null}
+                      </div>
+                      <small>{base ? `${rupiah(base)} · rahasia admin` : 'Kosongkan & simpan untuk hapus'}</small>
                     </td>
                     <td className="is-right">
-                      {preview > 0 ? (
-                        <strong className="adm-price-preview">{rupiah(preview)}</strong>
+                      {margin == null ? (
+                        <small>—</small>
+                      ) : belowBase ? (
+                        <strong className="adm-text-danger">Di bawah dasar</strong>
                       ) : (
-                        <small>Belum ada harga</small>
+                        <strong className="adm-price-preview">{rupiah(margin)}</strong>
                       )}
+                      {sellingInvalid ? <small className="adm-text-danger">{sellingInvalid}</small> : null}
+                      {baseInvalid ? <small className="adm-text-danger">{baseInvalid}</small> : null}
                     </td>
                   </tr>
                 );
@@ -244,8 +305,8 @@ export function PricesPage() {
       </section>
 
       <div className="adm-note">
-        Klik <strong>Simpan Harga</strong> setelah mengubah satu atau beberapa baris. Perubahan tersimpan otomatis ke database
-        dan langsung dipakai pengunjung katalog.
+        Klik <strong>Simpan Harga Jual</strong> untuk harga publik, dan <strong>Simpan Harga Dasar</strong> untuk harga dasar affiliate.
+        Harga dasar menentukan komisi minimum affiliate dan tidak pernah ditampilkan ke affiliate/pelanggan.
       </div>
     </div>
   );

@@ -17,6 +17,9 @@ additional_redirect_urls = [
   "http://localhost:3001",
   "http://localhost:3001/admin/activate",
   "http://localhost:3001/affiliate/activate",
+  "http://localhost:3002",
+  "http://localhost:3002/admin/activate",
+  "http://localhost:3002/affiliate/activate",
 ]
 
 [auth.email]
@@ -32,4 +35,7 @@ verify_jwt = false
 verify_jwt = true
 
 [functions.manage-affiliate]
+verify_jwt = true
+
+[functions.manage-user]
 verify_jwt = true

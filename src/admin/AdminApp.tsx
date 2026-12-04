@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import type { AdminSession } from './auth';
 import { getSession, SessionContext, subscribeAuth } from './auth';
 import { hydrateAdminData, hydrateFromSupabase } from '../services/store/persistence';
@@ -13,18 +13,13 @@ import { PageEditorPage } from './pages/PageEditorPage';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { MediaPage } from './pages/MediaPage';
 import { OrdersPage } from './pages/OrdersPage';
-import { PaymentsPage } from './pages/PaymentsPage';
 import { PricesPage } from './pages/PricesPage';
-import { AdminAffiliatesPage } from './pages/AdminAffiliatesPage';
 import { AdminAffiliateDetailPage } from './pages/AdminAffiliateDetailPage';
-import { AdminAffiliateFinancePage } from './pages/AdminAffiliateFinancePage';
-import { AdminAffiliatePagesPage } from './pages/AdminAffiliatePagesPage';
+import { AffiliateWorkspacePage } from './pages/AffiliateWorkspacePage';
 import { CustomersPage } from './pages/CustomersPage';
 import { UsersPage } from './pages/UsersPage';
 import { PasswordPage } from './pages/PasswordPage';
-import { NavigationPage } from './pages/NavigationPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { SeoPage } from './pages/SeoPage';
+import { WebsiteWorkspacePage } from './pages/WebsiteWorkspacePage';
 import { PreviewPage } from './pages/PreviewPage';
 import { InvitationsPage } from './pages/InvitationsPage';
 import { InvitationCreatePage } from './pages/InvitationCreatePage';
@@ -32,6 +27,14 @@ import { InvitationEditorPage } from './pages/InvitationEditorPage';
 import { GuestbookPage } from './pages/GuestbookPage';
 import { CheckInPage } from './pages/CheckInPage';
 import { ActivateAccountPage } from './pages/ActivateAccountPage';
+
+function SettingsRedirect({ defaultTab = 'general' }: { defaultTab?: string }) {
+  const [params] = useSearchParams();
+  const query = new URLSearchParams({ view: 'settings' });
+  const tab = params.get('tab') || defaultTab;
+  if (tab !== 'general') query.set('tab', tab);
+  return <Navigate to={`/admin/website?${query.toString()}`} replace />;
+}
 
 export function AdminApp() {
   const location = useLocation();
@@ -158,21 +161,22 @@ export function AdminApp() {
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="media" element={<MediaPage />} />
           <Route path="orders" element={<OrdersPage />} />
-          <Route path="payments" element={<PaymentsPage />} />
+          <Route path="payments" element={<Navigate to="/admin/orders?view=payments" replace />} />
           <Route path="prices" element={<PricesPage />} />
-          <Route path="affiliates" element={<AdminAffiliatesPage />} />
+          <Route path="affiliates" element={<AffiliateWorkspacePage />} />
           <Route path="affiliates/:id" element={<AdminAffiliateDetailPage />} />
-          <Route path="affiliate-finance" element={<AdminAffiliateFinancePage />} />
-          <Route path="affiliate-pages" element={<AdminAffiliatePagesPage />} />
+          <Route path="affiliate-finance" element={<Navigate to="/admin/affiliates?view=finance" replace />} />
+          <Route path="affiliate-pages" element={<Navigate to="/admin/affiliates?view=pages" replace />} />
           <Route path="customers" element={<CustomersPage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="password" element={<PasswordPage />} />
-          <Route path="homepage" element={<SettingsPage initialTab="homepage" />} />
+          <Route path="website" element={<WebsiteWorkspacePage />} />
+          <Route path="homepage" element={<Navigate to="/admin/website?view=pages" replace />} />
           <Route path="homepage/new" element={<PageEditorPage />} />
           <Route path="homepage/:id" element={<PageEditorPage />} />
-          <Route path="navigation" element={<NavigationPage />} />
-          <Route path="settings" element={<SettingsPage initialTab="general" />} />
-          <Route path="seo" element={<SeoPage />} />
+          <Route path="navigation" element={<Navigate to="/admin/website?view=navigation" replace />} />
+          <Route path="settings" element={<SettingsRedirect />} />
+          <Route path="seo" element={<SettingsRedirect defaultTab="seo" />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Route>
       </Routes>

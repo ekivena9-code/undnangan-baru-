@@ -56,6 +56,7 @@ export function TemplateCreateModal({ open, onClose }: { open: boolean; onClose:
             <input
               className="adm-input-plain"
               value={form.label}
+              required
               onChange={(event) => setForm({ ...form, label: event.target.value })}
               placeholder="Contoh: Larasati"
             />

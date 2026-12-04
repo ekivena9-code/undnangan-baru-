@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   BadgeCheck,
@@ -21,13 +21,22 @@ import { rupiah, shortDate } from '../../utils/format';
 import { isInvitation } from '../../utils/invitations';
 import { resolveMediaRef } from '../../utils/mediaRef';
 import { backupFilename, buildBackup, downloadText, parseBackup } from '../../utils/backup';
+import { listManagedUsers, type ManagedUser } from '../../services/managedUsers';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 export function DashboardPage() {
   const db = useDatabase();
   const [backupNote, setBackupNote] = useState('');
+  const [teamUsers, setTeamUsers] = useState<ManagedUser[]>([]);
   const backupFileRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    let active = true;
+    listManagedUsers()
+      .then((rows) => { if (active) setTeamUsers(rows); })
+      .catch(() => { if (active) setTeamUsers([]); });
+    return () => { active = false; };
+  }, []);
   const templates = db.pages.filter((page) => page.kind === 'template');
   const websitePages = db.pages.filter((page) => page.kind !== 'template' && !isInvitation(page));
   const published = websitePages.filter((page) => page.status === 'published').length;
@@ -292,7 +301,7 @@ export function DashboardPage() {
 
         <Card title="Tim" subtitle="Akses dashboard">
           <ul className="adm-team">
-            {db.users.slice(0, 4).map((user) => (
+            {teamUsers.slice(0, 4).map((user) => (
               <li key={user.id}>
                 <span className="adm-avatar adm-avatar--sm">{user.name.slice(0, 1)}</span>
                 <div>
@@ -302,6 +311,7 @@ export function DashboardPage() {
                 <span className={`adm-dot ${user.status === 'active' ? 'is-on' : ''}`} />
               </li>
             ))}
+            {teamUsers.length === 0 ? <li className="adm-muted">Belum ada data akun.</li> : null}
           </ul>
           <Link to="/admin/users" className="adm-health__cta">
             Kelola pengguna <ArrowUpRight size={14} />

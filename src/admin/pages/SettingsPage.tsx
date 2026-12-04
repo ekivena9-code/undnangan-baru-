@@ -3,23 +3,25 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Save } from 'lucide-react';
 import { useDatabase, updatePage, updateSettings } from '../../services/store';
 import type { SettingsRecord } from '../../data/types';
-import { PageHeader } from '../ui';
+import { AdminTabs, PageHeader } from '../ui';
 import { AnnouncementTab } from './settings/AnnouncementTab';
 import { BankTab } from './settings/BankTab';
 import { ContactTab } from './settings/ContactTab';
 import { GeneralTab } from './settings/GeneralTab';
 import { HomepageTab } from './settings/HomepageTab';
 import { SETTINGS_TABS, type HomepageDraft, type SettingsTab } from './settings/types';
+import { SeoPage } from './SeoPage';
 
 const isSettingsTab = (value: string | null): value is SettingsTab =>
   Boolean(value && SETTINGS_TABS.some((item) => item.id === value));
 
-export function SettingsPage({ initialTab = 'general' }: { initialTab?: SettingsTab }) {
+export function SettingsPage({ initialTab = 'general', workspace = false }: { initialTab?: SettingsTab; workspace?: boolean }) {
   const db = useDatabase();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const queryTab = params.get('tab');
   const tab: SettingsTab = isSettingsTab(queryTab) ? queryTab : initialTab;
+  const showSettingsTabs = !(workspace && initialTab === 'homepage');
   const [form, setForm] = useState<SettingsRecord>(db.settings);
   const [saved, setSaved] = useState(false);
 
@@ -58,16 +60,18 @@ export function SettingsPage({ initialTab = 'general' }: { initialTab?: Settings
     <div className="adm-page">
       <PageHeader
         eyebrow="Website"
-        title={tab === 'homepage' ? 'Homepage & Halaman Website' : 'Pengaturan'}
+        title={tab === 'homepage' ? 'Homepage & Halaman Website' : tab === 'seo' ? 'SEO & Metadata' : 'Pengaturan'}
         description={
           tab === 'homepage'
             ? 'Atur homepage, sorotan, dan seluruh halaman statis website.'
-            : 'Identitas brand, homepage, kontak, dan pengumuman situs.'
+            : tab === 'seo'
+              ? 'Atur metadata default website dan tinjau judul setiap halaman.'
+              : 'Identitas brand, homepage, kontak, dan pengumuman situs.'
         }
         actions={
           <>
             {saved && <span className="adm-saved">Tersimpan ✓</span>}
-            {tab !== 'homepage' && (
+            {tab !== 'homepage' && tab !== 'seo' && (
               <button type="button" className="adm-btn adm-btn--dark" onClick={save}>
                 <Save size={15} /> Simpan Pengaturan
               </button>
@@ -76,40 +80,50 @@ export function SettingsPage({ initialTab = 'general' }: { initialTab?: Settings
         }
       />
 
-      <div className="adm-tabs adm-tabs--page">
-        {SETTINGS_TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={tab === item.id ? 'is-active' : undefined}
-            onClick={() => {
-              if (item.id === 'homepage') navigate('/admin/homepage');
-              else navigate(item.id === 'general' ? '/admin/settings' : `/admin/settings?tab=${item.id}`);
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'general' && <GeneralTab form={form} set={set} />}
-
-      {tab === 'homepage' && (
-        <HomepageTab
-          homePage={homePage}
-          templates={db.pages.filter((page) => page.kind === 'template')}
-          categories={db.categories}
-          draft={homeDraft}
-          setDraft={setHomeDraft}
-          onSave={saveHome}
+      {showSettingsTabs && (
+        <AdminTabs
+          ariaLabel="Bagian pengaturan"
+          className="adm-tabs--page"
+          idPrefix="adm-settings"
+          items={SETTINGS_TABS.map((item) => ({ id: item.id, label: item.label }))}
+          value={tab}
+          onChange={(nextTab) => {
+            if (workspace) {
+              if (nextTab === 'homepage') navigate('/admin/website?view=pages');
+              else navigate(nextTab === 'general' ? '/admin/website?view=settings' : `/admin/website?view=settings&tab=${nextTab}`);
+            } else if (nextTab === 'homepage') navigate('/admin/homepage');
+            else navigate(nextTab === 'general' ? '/admin/settings' : `/admin/settings?tab=${nextTab}`);
+          }}
         />
       )}
 
-      {tab === 'bank' && <BankTab form={form} set={set} />}
+      <div
+        role="tabpanel"
+        id={`adm-settings-panel-${tab}`}
+        aria-labelledby={`adm-settings-tab-${tab}`}
+        tabIndex={0}
+      >
+        {tab === 'general' && <GeneralTab form={form} set={set} />}
 
-      {tab === 'contact' && <ContactTab form={form} set={set} />}
+        {tab === 'homepage' && (
+          <HomepageTab
+            homePage={homePage}
+            templates={db.pages.filter((page) => page.kind === 'template')}
+            categories={db.categories}
+            draft={homeDraft}
+            setDraft={setHomeDraft}
+            onSave={saveHome}
+          />
+        )}
 
-      {tab === 'announcement' && <AnnouncementTab form={form} set={set} />}
+        {tab === 'bank' && <BankTab form={form} set={set} />}
+
+        {tab === 'contact' && <ContactTab form={form} set={set} />}
+
+        {tab === 'announcement' && <AnnouncementTab form={form} set={set} />}
+
+        {tab === 'seo' && <SeoPage embedded />}
+      </div>
     </div>
   );
 }

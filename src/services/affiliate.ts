@@ -326,12 +326,19 @@ export async function listBasePrices(): Promise<Record<number, number>> {
   return result;
 }
 
-export async function setBasePrice(templateId: number, basePrice: number): Promise<void> {
+export async function setBasePrices(items: { templateId: number; basePrice: number }[]): Promise<number> {
   if (!supabase) throw new Error('Supabase belum dikonfigurasi.');
-  const { error } = await supabase.rpc('admin_set_base_price', {
-    p_template_page_id: templateId,
-    p_base_price: basePrice,
+  if (!items.length) return 0;
+  const { data, error } = await supabase.rpc('admin_set_base_prices', {
+    p_items: items.map((item) => ({ template_page_id: item.templateId, base_price: item.basePrice })),
   });
+  if (error) throw new Error(error.message);
+  return num(data, items.length);
+}
+
+export async function deleteBasePrice(templateId: number): Promise<void> {
+  if (!supabase) throw new Error('Supabase belum dikonfigurasi.');
+  const { error } = await supabase.rpc('admin_delete_base_price', { p_template_page_id: templateId });
   if (error) throw new Error(error.message);
 }
 

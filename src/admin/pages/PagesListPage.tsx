@@ -94,7 +94,7 @@ export function PagesListPage() {
       <PageHeader
         eyebrow="Konten"
         title="Template Demo"
-        description="Kelola 25 template demo bydreamy: status publikasi, route demo, dan konten tiap desain."
+        description="Kelola template demo bydreamy: atur status publikasi, route demo, dan konten tiap desain."
         actions={
           <button type="button" className="adm-btn adm-btn--dark" onClick={() => setTemplateOpen(true)}>
             <LayoutTemplate size={15} /> Tambah Template

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, MessageCircle } from 'lucide-react';
 import { useDatabase } from '../services/store';
 import { getAffiliateStorefront } from '../services/affiliate';
@@ -9,10 +9,20 @@ import { resolveMediaRef } from '../utils/mediaRef';
 
 export function AffiliateStorePage() {
   const { slug = '' } = useParams();
+  const [searchParams] = useSearchParams();
   const db = useDatabase();
   const [store, setStore] = useState<AffiliateStorefront | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const activeCategory = db.categories.find((item) => item.slug === (searchParams.get('kategori') || ''));
+  const tabs = useMemo(() => {
+    const used = new Set((store?.templates ?? []).map((item) => String(item.category ?? '')));
+    return [
+      { slug: '', name: 'Semua' },
+      ...db.categories.filter((item) => used.has(String(item.id))).map((item) => ({ slug: item.slug, name: item.name })),
+    ];
+  }, [db.categories, store]);
 
   useEffect(() => {
     let active = true;
@@ -56,6 +66,10 @@ export function AffiliateStorePage() {
     );
   }
 
+  const templates = activeCategory
+    ? store.templates.filter((item) => item.category === activeCategory.id)
+    : store.templates;
+
   return (
     <div className="catalog catalog--home">
       <section className="catalog-home-section">
@@ -72,20 +86,52 @@ export function AffiliateStorePage() {
           <p>{store.storefrontDescription || 'Pilih desain undangan pernikahan digital favoritmu di toko ini.'}</p>
         </div>
 
-        {store.templates.length === 0 ? (
+        {tabs.length > 1 ? (
+          <div className="catalog-home-tabs" role="tablist" aria-label="Kategori desain">
+            {tabs.map((tab, index) => {
+              const active = (activeCategory?.slug ?? '') === tab.slug;
+              return (
+                <Link
+                  key={tab.slug || 'all'}
+                  to={tab.slug ? `/a/${store.slug}?kategori=${tab.slug}` : `/a/${store.slug}`}
+                  role="tab"
+                  aria-selected={active}
+                  className={[
+                    'catalog-home-tab',
+                    active ? 'is-active' : '',
+                    index === 0 ? 'is-first' : '',
+                    index === tabs.length - 1 ? 'is-last' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  {tab.name}
+                </Link>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {templates.length === 0 ? (
           <div className="site-empty">
             <h2>Belum ada template yang dijual</h2>
             <p>Toko ini belum mengaktifkan template. Hubungi pemilik toko untuk info terbaru.</p>
           </div>
         ) : (
           <div className="catalog-home-grid">
-            {store.templates.map((template) => {
+            {templates.map((template) => {
               const categoryName = db.categories.find((item) => item.id === template.category)?.name;
               const compare = template.priceCompare && template.priceCompare > template.price ? template.priceCompare : 0;
               const discount = compare ? Math.round((1 - template.price / compare) * 100) : 0;
+              const previewRoute = db.pages.find((item) => item.slug === template.slug)?.route || `/template/${template.slug}`;
               return (
                 <article className="catalog-home-card" key={template.pageId}>
-                  <Link to={`/a/${store.slug}/t/${template.slug}`} className="catalog-home-card__media">
+                  <Link
+                    to={previewRoute}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="catalog-home-card__media"
+                  >
                     <img src={resolveMediaRef(template.thumb, db.media)} alt={`Template undangan ${template.name}`} loading="lazy" />
                     {discount > 0 && <span className="catalog-home-card__badge">{discount}%</span>}
                   </Link>
@@ -99,10 +145,20 @@ export function AffiliateStorePage() {
                       {compare ? <s>{rupiah(compare)}</s> : null}
                     </div>
                     <div className="catalog-home-card__actions">
-                      <Link to={`/a/${store.slug}/t/${template.slug}`} className="catalog-home-btn catalog-home-btn--preview">
-                        PILIH
+                      <Link
+                        to={previewRoute}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="catalog-home-btn catalog-home-btn--preview"
+                      >
+                        PREVIEW
                       </Link>
-                      <Link to={`/a/${store.slug}/checkout/${template.slug}`} className="catalog-home-btn catalog-home-btn--order">
+                      <Link
+                        to={`/a/${store.slug}/checkout/${template.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="catalog-home-btn catalog-home-btn--order"
+                      >
                         ORDER
                       </Link>
                     </div>

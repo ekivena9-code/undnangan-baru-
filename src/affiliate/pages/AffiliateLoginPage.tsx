@@ -95,7 +95,13 @@ export function AffiliateLoginPage({ onLogin }: { onLogin: (session: AdminSessio
                 placeholder="••••••••"
                 required
               />
-              <button type="button" className="adm-input__eye" onClick={() => setShow((value) => !value)} aria-label="Lihat password">
+              <button
+                type="button"
+                className="adm-input__eye"
+                onClick={() => setShow((value) => !value)}
+                aria-label={show ? 'Sembunyikan password' : 'Lihat password'}
+                aria-pressed={show}
+              >
                 {show ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>

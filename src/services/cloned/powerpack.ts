@@ -39,15 +39,25 @@ export function initPowerPack({ root, cleanups, scrollCallbacks }: ClonedPageCon
       const content = title.nextElementSibling as HTMLElement | null;
       title.classList.toggle('pp-accordion-tab-show', open);
       title.classList.toggle('pp-accordion-tab-active', open);
+      title.setAttribute('role', 'button');
+      title.setAttribute('aria-expanded', String(open));
+      title.tabIndex = 0;
       if (content?.classList.contains('pp-accordion-tab-content')) {
         content.classList.toggle('pp-accordion-tab-active', open);
+        if (!content.id) content.id = `${title.id}-panel`;
+        title.setAttribute('aria-controls', content.id);
+        content.setAttribute('role', 'region');
+        content.setAttribute('aria-labelledby', title.id);
       }
       title.closest('.pp-accordion-item')?.classList.toggle('pp-accordion-item-active', open);
     };
     const closeAll = () => titles.forEach((title) => setOpen(title, false));
 
     titles.forEach((title) => {
-      if (title.classList.contains('pp-accordion-tab-active-default')) setOpen(title, true);
+      const openByDefault = title.classList.contains('pp-accordion-tab-active-default') ||
+        title.classList.contains('pp-accordion-tab-active') ||
+        title.classList.contains('pp-accordion-tab-show');
+      setOpen(title, openByDefault);
 
       const toggle = (event: Event) => {
         event.preventDefault();
@@ -60,15 +70,51 @@ export function initPowerPack({ root, cleanups, scrollCallbacks }: ClonedPageCon
         }
       };
       const onKeydown = (event: KeyboardEvent) => {
-        if (event.key === 'Enter' || event.key === ' ') toggle(event);
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          toggle(event);
+        } else if (event.key === ' ') {
+          event.preventDefault();
+        }
+      };
+      const onKeyup = (event: KeyboardEvent) => {
+        if (event.key === ' ') {
+          event.preventDefault();
+          toggle(event);
+        }
       };
 
       title.addEventListener('click', toggle);
       title.addEventListener('keydown', onKeydown);
+      title.addEventListener('keyup', onKeyup);
       cleanups.push(() => {
         title.removeEventListener('click', toggle);
         title.removeEventListener('keydown', onKeydown);
+        title.removeEventListener('keyup', onKeyup);
       });
+    });
+  });
+
+  root.querySelectorAll<HTMLFormElement>('form').forEach((form) => {
+    const names: Record<string, string> = {
+      form_namalengkap: 'Nama lengkap',
+      form_konfkehadiran: 'Konfirmasi kehadiran',
+      form_jumlahtamu: 'Jumlah tamu',
+      form_ucapan: 'Ucapan dan pesan',
+    };
+
+    form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+      'input:not([type="hidden"]), textarea, select',
+    ).forEach((control) => {
+      const inputName = control.getAttribute('name') || '';
+      const key = Object.keys(names).find((item) => inputName.includes(item));
+      if (!control.getAttribute('aria-label') && key) control.setAttribute('aria-label', names[key]);
+    });
+
+    form.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button[type="submit"], input[type="submit"]').forEach((control) => {
+      if (!control.innerText.trim() && !control.getAttribute('aria-label')) {
+        control.setAttribute('aria-label', 'Kirim RSVP');
+      }
     });
   });
 

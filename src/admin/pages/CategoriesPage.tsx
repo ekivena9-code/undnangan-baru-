@@ -71,7 +71,7 @@ export function CategoriesPage() {
       <PageHeader
         eyebrow="Konten"
         title="Kategori"
-        description="Kelompokkan 25 template demo dan atur halaman kategori di katalog."
+        description="Kelompokkan template demo dan atur halaman kategori di katalog."
         actions={
           <button type="button" className="adm-btn adm-btn--dark" onClick={startCreate}>
             <Plus size={15} /> Kategori Baru
@@ -142,6 +142,7 @@ export function CategoriesPage() {
             <input
               className="adm-input-plain"
               value={form.name}
+              required
               onChange={(event) => setForm({ ...form, name: event.target.value })}
             />
           </Field>

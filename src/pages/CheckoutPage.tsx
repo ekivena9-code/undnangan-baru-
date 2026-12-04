@@ -40,7 +40,7 @@ export function CheckoutPage() {
   };
 
   return (
-    <main className="checkout-page">
+    <div className="checkout-page">
       <div className="site-container checkout-page__grid">
         <section className="checkout-page__main" aria-labelledby="checkout-title">
           <button type="button" className="checkout-page__back" onClick={() => navigate(-1)}><ArrowLeft size={16} /> Kembali ke template</button>
@@ -87,6 +87,6 @@ export function CheckoutPage() {
           </div>
         </aside>
       </div>
-    </main>
+    </div>
   );
 }

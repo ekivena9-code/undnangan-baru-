@@ -16,7 +16,7 @@ const PAYMENT_LABEL: Record<NonNullable<OrderRecord['paymentStatus']>, string> =
   expired: 'Kedaluwarsa',
 };
 
-export function PaymentsPage() {
+export function PaymentsPage({ embedded = false }: { embedded?: boolean }) {
   const db = useDatabase();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -85,11 +85,13 @@ export function PaymentsPage() {
 
   return (
     <div className="adm-page">
-      <PageHeader
-        eyebrow="Bisnis"
-        title="Pembayaran"
-        description="Periksa bukti transfer pelanggan. Aktifkan hanya jika dana sudah masuk; jika belum, biarkan tidak aktif."
-      />
+      {!embedded && (
+        <PageHeader
+          eyebrow="Bisnis"
+          title="Pembayaran"
+          description="Periksa bukti transfer pelanggan. Aktifkan hanya jika dana sudah masuk; jika belum, biarkan tidak aktif."
+        />
+      )}
 
       {message && <p className="adm-notice adm-notice--ok" role="status">{message}</p>}
       {error && <p className="adm-notice adm-notice--error" role="alert">{error}</p>}

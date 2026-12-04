@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, Eye, RefreshCw, Save } from 'lucide-react';
 import { deletePage, useDatabase } from '../../services/store';
 import { usePageHtml } from '../../hooks/usePageHtml';
 import { buildCatalogSync } from '../../utils/catalogSync';
-import { StatusPill } from '../ui';
+import { AdminTabs, StatusPill } from '../ui';
 import { AdvancedTab } from './page-editor/AdvancedTab';
 import { ContentTab } from './page-editor/ContentTab';
 import { DetailsCard } from './page-editor/DetailsCard';
@@ -108,76 +108,86 @@ export function PageEditorPage() {
 
       <div className="adm-editor">
         <div className="adm-editor__main">
-          <div className="adm-tabs">
-            {(['sections', 'images', 'content', 'seo', 'advanced'] as const).map((item) => (
-              <button key={item} type="button" className={tab === item ? 'is-active' : undefined} onClick={() => setTab(item)}>
-                {item === 'sections'
-                  ? `Section & Teks (${sections.length})`
-                  : item === 'images'
-                    ? `Gambar & Aset (${assets.groups.length})`
-                    : item === 'content'
-                      ? 'Konten HTML'
-                      : item === 'seo'
-                        ? 'SEO'
-                        : 'Lanjutan'}
-              </button>
-            ))}
-          </div>
+          <AdminTabs<EditorTab>
+            ariaLabel="Bagian editor halaman"
+            idPrefix="adm-page-editor"
+            items={[
+              { id: 'sections', label: `Section & Teks (${sections.length})` },
+              { id: 'images', label: `Gambar & Aset (${assets.groups.length})` },
+              { id: 'content', label: 'Konten HTML' },
+              { id: 'seo', label: 'SEO' },
+              { id: 'advanced', label: 'Lanjutan' },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
 
           {tab === 'sections' && (
-            <SectionsTab
-              sections={sections}
-              isNew={isNew}
-              hidden={editor.hidden}
-              setHidden={editor.setHidden}
-              overrides={editor.overrides}
-              setOverrides={editor.setOverrides}
-              fontOverrides={editor.fontOverrides}
-              setFontOverrides={editor.setFontOverrides}
-              linkOverrides={editor.linkOverrides}
-              setLinkOverrides={editor.setLinkOverrides}
-              media={db.media}
-              imageOverrides={editor.imageOverrides}
-              setImageOverrides={editor.setImageOverrides}
-            />
+            <div role="tabpanel" id="adm-page-editor-panel-sections" aria-labelledby="adm-page-editor-tab-sections" tabIndex={0}>
+              <SectionsTab
+                sections={sections}
+                isNew={isNew}
+                hidden={editor.hidden}
+                setHidden={editor.setHidden}
+                overrides={editor.overrides}
+                setOverrides={editor.setOverrides}
+                fontOverrides={editor.fontOverrides}
+                setFontOverrides={editor.setFontOverrides}
+                linkOverrides={editor.linkOverrides}
+                setLinkOverrides={editor.setLinkOverrides}
+                media={db.media}
+                imageOverrides={editor.imageOverrides}
+                setImageOverrides={editor.setImageOverrides}
+              />
+            </div>
           )}
 
           {tab === 'images' && (
-            <ImagesTab
-              groups={assets.groups}
-              media={db.media}
-              loading={assets.cssLoading}
-              overrides={editor.imageOverrides}
-              setOverrides={editor.setImageOverrides}
-            />
+            <div role="tabpanel" id="adm-page-editor-panel-images" aria-labelledby="adm-page-editor-tab-images" tabIndex={0}>
+              <ImagesTab
+                groups={assets.groups}
+                media={db.media}
+                loading={assets.cssLoading}
+                overrides={editor.imageOverrides}
+                setOverrides={editor.setImageOverrides}
+              />
+            </div>
           )}
 
           {tab === 'content' && (
-            <ContentTab
-              page={page}
-              useCustomHtml={editor.useCustomHtml}
-              setUseCustomHtml={editor.setUseCustomHtml}
-              customHtml={editor.customHtml}
-              setCustomHtml={editor.setCustomHtml}
-              extraHtml={editor.extraHtml}
-              setExtraHtml={editor.setExtraHtml}
-            />
+            <div role="tabpanel" id="adm-page-editor-panel-content" aria-labelledby="adm-page-editor-tab-content" tabIndex={0}>
+              <ContentTab
+                page={page}
+                useCustomHtml={editor.useCustomHtml}
+                setUseCustomHtml={editor.setUseCustomHtml}
+                customHtml={editor.customHtml}
+                setCustomHtml={editor.setCustomHtml}
+                extraHtml={editor.extraHtml}
+                setExtraHtml={editor.setExtraHtml}
+              />
+            </div>
           )}
 
-          {tab === 'seo' && <SeoTab draft={editor.draft} route={page?.route} setField={editor.setField} />}
+          {tab === 'seo' && (
+            <div role="tabpanel" id="adm-page-editor-panel-seo" aria-labelledby="adm-page-editor-tab-seo" tabIndex={0}>
+              <SeoTab draft={editor.draft} route={page?.route} setField={editor.setField} />
+            </div>
+          )}
 
           {tab === 'advanced' && (
-            <AdvancedTab
-              draft={editor.draft}
-              page={page}
-              isNew={isNew}
-              setField={editor.setField}
-              onDelete={() => {
-                if (!page) return;
-                deletePage(page.id);
-                navigate(backTo);
-              }}
-            />
+            <div role="tabpanel" id="adm-page-editor-panel-advanced" aria-labelledby="adm-page-editor-tab-advanced" tabIndex={0}>
+              <AdvancedTab
+                draft={editor.draft}
+                page={page}
+                isNew={isNew}
+                setField={editor.setField}
+                onDelete={() => {
+                  if (!page) return;
+                  deletePage(page.id);
+                  navigate(backTo);
+                }}
+              />
+            </div>
           )}
         </div>
 
@@ -189,7 +199,7 @@ export function PageEditorPage() {
             setField={editor.setField}
             save={editor.save}
           />
-          <DetailsCard draft={editor.draft} categories={db.categories} setField={editor.setField} />
+          <DetailsCard draft={editor.draft} categories={db.categories} setField={editor.setField} isTemplate={page?.kind === 'template'} />
           {!isNew && page && (
             <TechnicalCard
               page={page}

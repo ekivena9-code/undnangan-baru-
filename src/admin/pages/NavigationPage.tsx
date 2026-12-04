@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from 'lucide-react';
 import { useDatabase, updateFooter, updateNavigation } from '../../services/store';
 import type { FooterColumn, NavItem } from '../../data/types';
-import { PageHeader, Toggle } from '../ui';
+import { AdminTabs, PageHeader, Toggle } from '../ui';
 
 const newId = (prefix: string) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 999)}`;
 
+type NavigationTab = 'nav' | 'footer';
+
 export function NavigationPage() {
   const db = useDatabase();
-  const [tab, setTab] = useState<'nav' | 'footer'>('nav');
+  const [tab, setTab] = useState<NavigationTab>('nav');
   const [nav, setNav] = useState<NavItem[]>(db.navigation);
   const [footer, setFooter] = useState<FooterColumn[]>(db.footer);
   const [saved, setSaved] = useState(false);
@@ -61,22 +63,33 @@ export function NavigationPage() {
         title="Navigasi & Footer"
         description="Atur menu utama website dan tautan pada footer."
         actions={
-          <button type="button" className="adm-btn adm-btn--dark" onClick={save}>
-            <Save size={15} /> Simpan Perubahan
-          </button>
+          <>
+            {saved && <span className="adm-saved">Tersimpan ✓</span>}
+            <button type="button" className="adm-btn adm-btn--dark" onClick={save}>
+              <Save size={15} /> Simpan Perubahan
+            </button>
+          </>
         }
       />
 
-      <div className="adm-tabs adm-tabs--page">
-        <button type="button" className={tab === 'nav' ? 'is-active' : undefined} onClick={() => setTab('nav')}>
-          Menu Navigasi ({nav.length})
-        </button>
-        <button type="button" className={tab === 'footer' ? 'is-active' : undefined} onClick={() => setTab('footer')}>
-          Footer ({footer.length} kolom)
-        </button>
-        {saved && <span className="adm-saved">Tersimpan ✓</span>}
-      </div>
+      <AdminTabs<NavigationTab>
+        ariaLabel="Bagian navigasi website"
+        className="adm-tabs--page"
+        idPrefix="adm-navigation"
+        items={[
+          { id: 'nav', label: `Menu Navigasi (${nav.length})` },
+          { id: 'footer', label: `Footer (${footer.length} kolom)` },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
 
+      <div
+        role="tabpanel"
+        id={`adm-navigation-panel-${tab}`}
+        aria-labelledby={`adm-navigation-tab-${tab}`}
+        tabIndex={0}
+      >
       {tab === 'nav' && (
         <section className="adm-panel">
           <div className="adm-nav-edit">
@@ -267,6 +280,7 @@ export function NavigationPage() {
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 }

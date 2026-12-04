@@ -240,14 +240,18 @@ export function CustomersPage() {
       >
         <div className="adm-form-grid">
           <Field label="Nama lengkap">
-            <input className="adm-input-plain" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+            <input className="adm-input-plain" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required />
           </Field>
           <Field label="Email">
             <input
               className="adm-input-plain"
+              type="email"
               value={form.email}
               onChange={(event) => setForm({ ...form, email: event.target.value })}
               placeholder="dipakai untuk mencocokkan pesanan"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
             />
           </Field>
           <Field label="No. WhatsApp">

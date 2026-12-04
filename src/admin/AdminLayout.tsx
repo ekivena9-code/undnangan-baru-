@@ -15,7 +15,6 @@ import {
   Menu,
   MessageSquareHeart,
   ScanLine,
-  Search,
   Settings,
   ShoppingBag,
   Sparkles,
@@ -55,7 +54,6 @@ const GROUPS: NavGroup[] = [
     label: 'Bisnis',
     items: [
       { to: '/admin/orders', label: 'Pesanan', icon: ShoppingBag },
-      { to: '/admin/payments', label: 'Pembayaran', icon: CreditCard },
       { to: '/admin/prices', label: 'Kelola Harga', icon: CircleDollarSign },
       { to: '/admin/customers', label: 'Pelanggan', icon: UserRound },
     ],
@@ -64,18 +62,11 @@ const GROUPS: NavGroup[] = [
     label: 'Affiliate',
     items: [
       { to: '/admin/affiliates', label: 'Affiliate', icon: Store },
-      { to: '/admin/affiliate-finance', label: 'Komisi Affiliate', icon: CircleDollarSign },
-      { to: '/admin/affiliate-pages', label: 'Halaman Affiliate', icon: Mail },
     ],
   },
   {
     label: 'Website',
-    items: [
-      { to: '/admin/homepage', label: 'Halaman Website', icon: Home },
-      { to: '/admin/navigation', label: 'Navigasi & Footer', icon: Menu },
-      { to: '/admin/settings', label: 'Pengaturan', icon: Settings },
-      { to: '/admin/seo', label: 'SEO & Metadata', icon: Search },
-    ],
+    items: [{ to: '/admin/website', label: 'Kelola Website', icon: Home }],
   },
   {
     label: 'Sistem',
@@ -161,7 +152,9 @@ export function AdminLayout({ session, onLogout }: { session: AdminSession; onLo
         <div className="adm-sidebar__foot">
           <div className="adm-sidebar__promo">
             <Sparkles size={18} />
-            <strong>{db.pages.filter((page) => page.kind === 'template').length} template aktif</strong>
+            <strong>
+              {db.pages.filter((page) => page.kind === 'template' && page.status === 'published').length} template terbit
+            </strong>
             <p>{scoped ? 'Perubahan tersimpan pada undangan Anda.' : 'Semua perubahan tersimpan otomatis ke website.'}</p>
             <Link to="/katalog">Lihat katalog →</Link>
           </div>

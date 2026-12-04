@@ -392,6 +392,49 @@ body.cloned-body {
   text-align: left;
 }
 
+.bydreamy-cloned .elementor-324494 #realtime-comments .bydreamy-wishes {
+  gap: 8px;
+}
+
+.bydreamy-cloned .elementor-324494 #realtime-comments .bydreamy-wish {
+  padding: 12px;
+  border: 1px solid rgba(204, 186, 130, 0.7);
+  border-radius: 4px;
+  background: #365636;
+  color: #f7f1de;
+}
+
+.bydreamy-cloned .elementor-324494 #realtime-comments .bydreamy-wish strong,
+.bydreamy-cloned .elementor-324494 #realtime-comments .bydreamy-wish p {
+  color: #f7f1de !important;
+}
+
+.bydreamy-cloned .elementor-324494 #realtime-comments .bydreamy-wish small {
+  color: #e2d7b6;
+}
+
+.bydreamy-cloned .elementor-324494 #realtime-comments .bydreamy-wish__badge.is-present {
+  background: #ccba82;
+  color: #244524;
+}
+
+.bydreamy-cloned .elementor-324494 #realtime-comments .bydreamy-wish__badge.is-absent {
+  background: #f7f1de;
+  color: #6b4f2c;
+}
+
+.bydreamy-cloned .elementor-324494 #gift-list .formUtary select.wdp-form-option {
+  border: 1px solid #365636 !important;
+  border-radius: 4px;
+  color: #365636 !important;
+}
+
+.bydreamy-cloned .elementor-324494 #gift-list .formUtary select.wdp-form-option:focus-visible {
+  outline: 2px solid #365636;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #f7f1de;
+}
+
 #realtime-comments .bydreamy-wishes__empty,
 #realtime-comments .bydreamy-wishes__note {
   margin: 0;

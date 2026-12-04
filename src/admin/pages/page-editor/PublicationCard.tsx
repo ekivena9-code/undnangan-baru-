@@ -28,7 +28,7 @@ export function PublicationCard({ draft, page, isNew, setField, save }: Publicat
       </div>
       <div className="adm-side-actions">
         <button type="button" className="adm-btn adm-btn--dark adm-btn--block" onClick={save}>
-          <Save size={15} /> Simpan
+          <Save size={15} /> Simpan Perubahan
         </button>
         {!isNew && (
           <Link to={`/admin/preview/${page!.id}`} className="adm-btn adm-btn--ghost adm-btn--block">
@@ -36,6 +36,7 @@ export function PublicationCard({ draft, page, isNew, setField, save }: Publicat
           </Link>
         )}
       </div>
+      <p className="adm-field__hint">Menyimpan perubahan dari semua tab editor.</p>
       {!isNew && (
         <dl className="adm-side-meta">
           <div>

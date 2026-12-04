@@ -12,11 +12,14 @@ import {
   useDatabase,
 } from '../../services/store';
 import type { OrderRecord } from '../../data/types';
-import { ConfirmButton, Field, Modal, PageHeader, StatusPill } from '../ui';
+import { AdminTabs, ConfirmButton, Field, Modal, PageHeader, StatusPill } from '../ui';
 import { rupiah, shortDate } from '../../utils/format';
 import { orderText, printNota, whatsappLink } from '../../utils/nota';
+import { parsePositiveInteger } from '../../utils/price';
+import { PaymentsPage } from './PaymentsPage';
 
 const STATUSES: OrderRecord['status'][] = ['pending', 'paid', 'in_progress', 'completed', 'cancelled'];
+type OrdersView = 'orders' | 'payments';
 
 const blank = {
   customerName: '',
@@ -43,6 +46,14 @@ export function OrdersPage() {
   // '' = pelanggan baru (isi manual). Kalau diisi, data pelanggan mengikuti yang dipilih.
   const [customerId, setCustomerId] = useState('');
   const [params, setParams] = useSearchParams();
+  const activeView: OrdersView = params.get('view') === 'payments' ? 'payments' : 'orders';
+
+  const setView = (view: OrdersView) => {
+    const next = new URLSearchParams(params);
+    if (view === 'payments') next.set('view', 'payments');
+    else next.delete('view');
+    setParams(next, { replace: true });
+  };
 
   // Tombol "Pesanan Baru" di dashboard mengarah ke sini dengan ?new=1.
   useEffect(() => {
@@ -117,19 +128,25 @@ export function OrdersPage() {
       window.alert('Format email tidak valid.');
       return;
     }
-    const total = Number(form.total);
-    if (!Number.isFinite(total) || total <= 0) {
-      window.alert('Total pesanan harus lebih dari 0.');
+    const total = parsePositiveInteger(String(form.total));
+    if (total === null) {
+      window.alert('Total pesanan harus berupa angka bulat lebih dari 0.');
       return;
     }
     const paid = form.paid === '' ? undefined : Number(form.paid);
-    if (paid !== undefined && (!Number.isFinite(paid) || paid < 0)) {
-      window.alert('Jumlah pembayaran tidak valid.');
+    if (paid !== undefined && (!Number.isInteger(paid) || paid < 0)) {
+      window.alert('Jumlah pembayaran harus berupa angka bulat 0 atau lebih.');
       return;
     }
     if (paid !== undefined && paid > total) {
       window.alert('Jumlah pembayaran tidak boleh melebihi total pesanan.');
       return;
+    }
+    if (editing?.activatedAt && editing.affiliateId && (total !== editing.total || (form.templateId ? Number(form.templateId) : null) !== (editing.templateId ?? null))) {
+      const ok = window.confirm(
+        'Pesanan affiliate ini sudah diaktifkan dan komisinya sudah tercatat. Mengubah total/template di sini tidak menyinkronkan komisi otomatis. Lanjutkan?',
+      );
+      if (!ok) return;
     }
     const payload = {
       customerName: name,
@@ -154,15 +171,36 @@ export function OrdersPage() {
     <div className="adm-page">
       <PageHeader
         eyebrow="Bisnis"
-        title="Pesanan"
-        description="Kelola transaksi undangan, status pembayaran, dan catatan pelanggan."
+        title={activeView === 'payments' ? 'Pesanan & Pembayaran' : 'Pesanan'}
+        description={activeView === 'payments'
+          ? 'Tinjau bukti transfer, putuskan aktivasi, dan kirim tautan akun dari satu tempat.'
+          : 'Kelola transaksi undangan, status pesanan, dan catatan pelanggan.'}
         actions={
-          <button type="button" className="adm-btn adm-btn--dark" onClick={openCreate}>
-            <Plus size={15} /> Pesanan Baru
-          </button>
+          activeView === 'orders' ? (
+            <button type="button" className="adm-btn adm-btn--dark" onClick={openCreate}>
+              <Plus size={15} /> Pesanan Baru
+            </button>
+          ) : null
         }
       />
 
+      <AdminTabs<OrdersView>
+        ariaLabel="Bagian bisnis"
+        idPrefix="adm-orders"
+        items={[
+          { id: 'orders', label: `Pesanan (${db.orders.length})` },
+          { id: 'payments', label: 'Pembayaran' },
+        ]}
+        value={activeView}
+        onChange={setView}
+      />
+
+      {activeView === 'payments' ? (
+        <div role="tabpanel" id="adm-orders-panel-payments" aria-labelledby="adm-orders-tab-payments" tabIndex={0}>
+          <PaymentsPage embedded />
+        </div>
+      ) : (
+      <div role="tabpanel" id="adm-orders-panel-orders" aria-labelledby="adm-orders-tab-orders" tabIndex={0}>
       <div className="adm-stats adm-stats--compact">
         <div className="adm-mini-stat">
           <span><Wallet size={14} /> Pendapatan</span>
@@ -291,6 +329,8 @@ export function OrdersPage() {
         </div>
         {orders.length === 0 && <div className="adm-empty"><h3>Tidak ada pesanan</h3><p>Ubah filter atau tambahkan pesanan baru.</p></div>}
       </section>
+      </div>
+      )}
 
       <Modal
         open={open}
@@ -332,10 +372,10 @@ export function OrdersPage() {
           ) : (
             <>
               <Field label="Nama pelanggan">
-                <input className="adm-input-plain" value={form.customerName} onChange={(event) => setForm({ ...form, customerName: event.target.value })} />
+                <input className="adm-input-plain" value={form.customerName} onChange={(event) => setForm({ ...form, customerName: event.target.value })} required />
               </Field>
               <Field label="Email">
-                <input className="adm-input-plain" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+                <input className="adm-input-plain" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
               </Field>
               <Field label="No. WhatsApp">
                 <input className="adm-input-plain" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
@@ -346,14 +386,23 @@ export function OrdersPage() {
             <select
               className="adm-select"
               value={form.templateId}
-              onChange={(event) => setForm({ ...form, templateId: event.target.value })}
+              onChange={(event) => {
+                const nextId = event.target.value;
+                const template = db.pages.find((page) => String(page.id) === nextId);
+                setForm((current) => ({
+                  ...current,
+                  templateId: nextId,
+                  // Isi total dari harga template jika total masih kosong/default agar tidak salah ketik.
+                  total: template?.price && (!current.total || current.total === blank.total) ? template.price : current.total,
+                }));
+              }}
             >
               <option value="">Tanpa template</option>
               {db.pages
                 .filter((page) => page.kind === 'template')
                 .map((page) => (
                   <option key={page.id} value={page.id}>
-                    {page.templateName || page.label}
+                    {page.templateName || page.label}{page.price ? ` — ${rupiah(page.price)}` : ''}
                   </option>
                 ))}
             </select>
@@ -378,6 +427,9 @@ export function OrdersPage() {
             <input
               type="number"
               className="adm-input-plain"
+              min="1"
+              step="1"
+              required
               value={form.total}
               onChange={(event) => setForm({ ...form, total: Number(event.target.value) })}
             />

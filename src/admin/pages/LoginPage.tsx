@@ -33,8 +33,8 @@ export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => voi
             Kelola seluruh undangan dari <em>satu tempat.</em>
           </h1>
           <p>
-            Dashboard resmi bydreamy untuk mengatur halaman, 25 demo template, katalog, pesanan, dan seluruh
-            konten website secara langsung.
+            Dashboard resmi bydreamy untuk mengatur halaman, template demo, katalog, pesanan, dan seluruh konten
+            website secara langsung.
           </p>
           <ul>
             <li>
@@ -90,7 +90,13 @@ export function LoginPage({ onLogin }: { onLogin: (session: AdminSession) => voi
                 placeholder="••••••••"
                 required
               />
-              <button type="button" className="adm-input__eye" onClick={() => setShow((value) => !value)} aria-label="Lihat password">
+              <button
+                type="button"
+                className="adm-input__eye"
+                onClick={() => setShow((value) => !value)}
+                aria-label={show ? 'Sembunyikan password' : 'Lihat password'}
+                aria-pressed={show}
+              >
                 {show ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>

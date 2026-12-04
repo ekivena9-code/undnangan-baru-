@@ -11,7 +11,15 @@ dist/
 .impeccable/
 .trae/
 .screenshots/
+.playwright-mcp/
 capture/
 supabase/.temp/
 -
 *.log
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/

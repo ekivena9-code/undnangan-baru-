@@ -101,6 +101,7 @@ export function InvitationCreatePage() {
                 className="adm-input-plain"
                 value={label}
                 placeholder="Bagas & Naila"
+                required
                 onChange={(event) => setLabel(event.target.value)}
               />
             </Field>

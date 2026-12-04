@@ -266,7 +266,7 @@ export function MediaPage() {
       >
         <div className="adm-form-grid">
           <Field label="Nama file">
-            <input className="adm-input-plain" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+            <input className="adm-input-plain" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required />
           </Field>
           <Field label="Tipe">
             <select
@@ -285,6 +285,7 @@ export function MediaPage() {
             <input
               className="adm-input-plain"
               value={form.url}
+              required
               onChange={(event) => {
                 const url = event.target.value;
                 setForm((current) => ({ ...current, url, type: detectMediaType(url) ?? current.type }));

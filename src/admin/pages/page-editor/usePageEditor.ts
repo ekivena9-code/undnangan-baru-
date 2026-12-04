@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { PageRecord } from '../../../data/types';
 import { createPage, updatePage } from '../../../services/store';
 import { slugify } from '../../../utils/format';
+import { parsePositiveInteger, validatePricePair } from '../../../utils/price';
 import { emptyDraft, type PageDraft } from './types';
 
 function draftFromPage(page: PageRecord): PageDraft {
@@ -84,6 +85,13 @@ export function usePageEditor({ page, isNew, navigate }: PageEditorOptions) {
     }
 
     if (!page) return;
+    if (page.kind === 'template') {
+      const priceError = validatePricePair(draft.price, draft.priceCompare);
+      if (priceError) {
+        window.alert(priceError);
+        return;
+      }
+    }
     updatePage(page.id, {
       label: draft.label,
       title: draft.title || draft.label,
@@ -92,8 +100,8 @@ export function usePageEditor({ page, isNew, navigate }: PageEditorOptions) {
       description: draft.description,
       category: draft.category || null,
       templateName: draft.templateName || null,
-      price: draft.price.trim() ? Number(draft.price) : undefined,
-      priceCompare: draft.priceCompare.trim() ? Number(draft.priceCompare) : undefined,
+      price: draft.price.trim() ? parsePositiveInteger(draft.price) ?? undefined : undefined,
+      priceCompare: draft.priceCompare.trim() ? parsePositiveInteger(draft.priceCompare) ?? undefined : undefined,
       thumb: draft.thumb,
       status: draft.status,
       order: Number(draft.order) || 0,
