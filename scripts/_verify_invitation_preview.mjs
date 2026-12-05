@@ -22,8 +22,9 @@ globalThis.fetch = async (input) => {
       'puja-didi': {
         label: 'PUJA & DIDI',
         image_overrides: {
+          'Utary-Cover-Background-Landscape-2500.webp': `${storageBase}/wrong-cover.jpg`,
           'invite-video.mp4': `${storageBase}/invite-video.mp4`,
-          'hero.jpg': 'media:42',
+          '/wp-content/uploads/2026/02/Utary.jpg': 'media:42',
           'second.jpg': `${storageBase}/second.jpg`,
         },
       },

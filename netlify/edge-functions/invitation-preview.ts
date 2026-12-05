@@ -68,7 +68,13 @@ async function publicPhoto(page: Invitation, apiUrl: string, apiKey: string, ori
     ([source, target]) => typeof target === 'string' && !isBrandAsset(`${source} ${target}`),
   );
   const preferred = overrides.sort(([sourceA], [sourceB]) => {
-    const score = (source: string) => /(?:couple|pengantin|mempelai|cover|hero)/i.test(source) ? 1 : 0;
+    const score = (source: string) => {
+      const normalized = source.replace(/\\/g, '/').toLowerCase();
+      if (/(?:^|\/)utary\.jpg$/.test(normalized)) return 3;
+      if (/(?:couple|pengantin|mempelai|hero)/i.test(normalized)) return 2;
+      if (/(?:cover)/i.test(normalized) && !/(?:background|landscape|frame|ornament|pattern)/i.test(normalized)) return 1;
+      return 0;
+    };
     return score(sourceB) - score(sourceA);
   });
   const mediaIds = [...new Set(preferred.map(([, target]) => {
