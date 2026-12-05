@@ -1,0 +1,6 @@
+[[edge_functions]]
+function = "invitation-preview"
+path = "/u/*"
+
+[images]
+remote_images = ['https://[a-z0-9-]+\.supabase\.co/storage/v1/object/public/assets/.*']

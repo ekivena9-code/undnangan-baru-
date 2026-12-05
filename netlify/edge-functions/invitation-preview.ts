@@ -1,0 +1,186 @@
+type Invitation = {
+  slug?: string;
+  label?: string;
+  title?: string;
+  image_overrides?: Record<string, string>;
+  content_html?: string | null;
+  extra_html?: string | null;
+  thumb?: string;
+};
+
+type Media = { id: number; url: string; type: string };
+
+function env(key: string): string {
+  const runtime = (globalThis as typeof globalThis & {
+    Netlify?: { env?: { get(name: string): string | undefined } };
+  }).Netlify;
+  try {
+    return runtime?.env?.get(key)?.trim() || '';
+  } catch {
+    return '';
+  }
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isBrandAsset(value: string): boolean {
+  return /(?:logo|brand|branding|invite[-_ ]?me|bydreamy)/i.test(value);
+}
+
+function isImageAsset(value: string): boolean {
+  return /\.(?:jpe?g|png|webp|gif|avif)(?:[?#].*)?$/i.test(value.trim());
+}
+
+function absoluteImageUrl(value: string, origin: string, assetBase: string): string | null {
+  const raw = value.trim();
+  if (!raw || raw === '__hidden__' || raw.startsWith('media:')) return null;
+  try {
+    const base = assetBase.replace(/\/+$/, '');
+    const resolved = raw.startsWith('/') && base && /^\/(?:wp-content|wp-includes|site-css)\//.test(raw)
+      ? new URL(`${base}${raw}`)
+      : new URL(raw, origin);
+    return resolved.protocol === 'https:' || resolved.protocol === 'http:' ? resolved.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function htmlImageUrls(markup: string): string[] {
+  const urls: string[] = [];
+  const pattern = /(?:src|data-src)\s*=\s*["']([^"']+)["']|url\(\s*["']?([^"')]+)["']?\s*\)/gi;
+  let match = pattern.exec(markup);
+  while (match) {
+    urls.push(match[1] || match[2]);
+    match = pattern.exec(markup);
+  }
+  return urls;
+}
+
+async function publicPhoto(page: Invitation, apiUrl: string, apiKey: string, origin: string): Promise<string | null> {
+  const overrides = Object.entries(page.image_overrides || {}).filter(
+    ([source, target]) => typeof target === 'string' && !isBrandAsset(`${source} ${target}`),
+  );
+  const preferred = overrides.sort(([sourceA], [sourceB]) => {
+    const score = (source: string) => /(?:couple|pengantin|mempelai|cover|hero)/i.test(source) ? 1 : 0;
+    return score(sourceB) - score(sourceA);
+  });
+  const mediaIds = [...new Set(preferred.map(([, target]) => {
+    const match = target.match(/^media:(\d+)$/);
+    return match ? Number(match[1]) : null;
+  }).filter((id): id is number => id !== null))];
+  const mediaById = new Map<number, string>();
+
+  if (mediaIds.length) {
+    const mediaUrl = new URL(`${apiUrl}/rest/v1/media`);
+    mediaUrl.searchParams.set('id', `in.(${mediaIds.join(',')})`);
+    mediaUrl.searchParams.set('type', 'eq.image');
+    mediaUrl.searchParams.set('select', 'id,url,type');
+    const response = await fetch(mediaUrl, { headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` } });
+    if (response.ok) {
+      const media = await response.json() as Media[];
+      media.forEach((item) => {
+        if (item.type === 'image' && !isBrandAsset(item.url)) mediaById.set(item.id, item.url);
+      });
+    }
+  }
+
+  const assetBase = env('VITE_ASSET_BASE');
+  const candidates = [
+    ...preferred.map(([, target]) => target.startsWith('media:')
+      ? mediaById.get(Number(target.slice('media:'.length))) || ''
+      : target),
+    ...htmlImageUrls(`${page.content_html || ''}\n${page.extra_html || ''}`).filter((url) => !isBrandAsset(url)),
+    page.thumb || '',
+  ];
+
+  for (const candidate of candidates) {
+    if (isBrandAsset(candidate) || !isImageAsset(candidate)) continue;
+    const resolved = absoluteImageUrl(candidate, origin, assetBase);
+    if (resolved) return resolved;
+  }
+  return null;
+}
+
+function shareImageUrl(image: string, origin: string): string {
+  const source = new URL(image);
+  if (
+    !/^[a-z0-9-]+\.supabase\.co$/i.test(source.hostname) ||
+    !source.pathname.startsWith('/storage/v1/object/public/assets/')
+  ) {
+    return image;
+  }
+  const transformed = new URL('/.netlify/images', origin);
+  transformed.searchParams.set('url', source.href);
+  transformed.searchParams.set('w', '1200');
+  transformed.searchParams.set('h', '630');
+  transformed.searchParams.set('fit', 'cover');
+  transformed.searchParams.set('fm', 'jpg');
+  transformed.searchParams.set('q', '85');
+  return transformed.href;
+}
+
+function withMetadata(html: string, requestUrl: URL, page: Invitation, image: string): string {
+  const couple = page.label?.trim() || page.title?.trim() || 'Undangan Pernikahan';
+  const title = `Undangan Pernikahan ${couple}`;
+  const description = `Undangan pernikahan ${couple}. Kami mengundang Anda untuk hadir dan memberikan doa restu.`;
+  const tags = [
+    `<meta property="og:title" content="${escapeHtml(title)}">`,
+    `<meta property="og:description" content="${escapeHtml(description)}">`,
+    `<meta property="og:image" content="${escapeHtml(image)}">`,
+    `<meta property="og:url" content="${escapeHtml(requestUrl.href)}">`,
+    '<meta property="og:type" content="website">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    `<meta name="twitter:image" content="${escapeHtml(image)}">`,
+    `<meta name="description" content="${escapeHtml(description)}">`,
+  ].join('\n    ');
+  const withTitle = /<title\b[^>]*>[\s\S]*?<\/title>/i.test(html)
+    ? html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`)
+    : html.replace(/<head\b[^>]*>/i, (head) => `${head}\n    <title>${escapeHtml(title)}</title>`);
+  return withTitle.replace(/<\/head>/i, `    ${tags}\n  </head>`);
+}
+
+export const config = { path: '/u/*' };
+
+export default async function invitationPreview(request: Request, context: { next(): Promise<Response> }): Promise<Response> {
+  const response = await context.next();
+  if (!response.headers.get('content-type')?.includes('text/html')) return response;
+
+  const requestUrl = new URL(request.url);
+  const slug = requestUrl.pathname.replace(/^\/u\//, '').replace(/\/$/, '');
+  const apiUrl = env('VITE_SUPABASE_URL').replace(/\/+$/, '');
+  const apiKey = env('VITE_SUPABASE_ANON_KEY');
+  if (!slug || !apiUrl || !apiKey) return response;
+
+  try {
+    const pageUrl = new URL(`${apiUrl}/rest/v1/pages`);
+    pageUrl.searchParams.set('slug', `eq.${slug}`);
+    pageUrl.searchParams.set('status', 'eq.published');
+    pageUrl.searchParams.set('select', 'slug,label,title,image_overrides,content_html,extra_html,thumb');
+    pageUrl.searchParams.set('limit', '1');
+    const pageResponse = await fetch(pageUrl, {
+      headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` },
+    });
+    if (!pageResponse.ok) return response;
+    const [page] = await pageResponse.json() as Invitation[];
+    if (!page) return response;
+
+    const image = await publicPhoto(page, apiUrl, apiKey, requestUrl.origin);
+    if (!image) return response;
+
+    const html = withMetadata(await response.text(), requestUrl, page, shareImageUrl(image, requestUrl.origin));
+    const headers = new Headers(response.headers);
+    headers.set('cache-control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
+    return new Response(html, { status: response.status, statusText: response.statusText, headers });
+  } catch {
+    return response;
+  }
+}
