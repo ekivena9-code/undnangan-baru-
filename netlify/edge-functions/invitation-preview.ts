@@ -70,10 +70,11 @@ async function publicPhoto(page: Invitation, apiUrl: string, apiKey: string, ori
   const preferred = overrides.sort(([sourceA], [sourceB]) => {
     const score = (source: string) => {
       const normalized = source.replace(/\\/g, '/').toLowerCase();
+      if (/(?:background|landscape|frame|ornament|pattern)/.test(normalized)) return 0;
+      if (/(?:couple|pengantin|mempelai|hero)/.test(normalized)) return 4;
       if (/(?:^|\/)utary\.jpg$/.test(normalized)) return 3;
-      if (/(?:couple|pengantin|mempelai|hero)/i.test(normalized)) return 2;
-      if (/(?:cover)/i.test(normalized) && !/(?:background|landscape|frame|ornament|pattern)/i.test(normalized)) return 1;
-      return 0;
+      if (/(?:^|\/)cover[^/]*\.(?:jpe?g|png|webp)$/.test(normalized)) return 2;
+      return 1;
     };
     return score(sourceB) - score(sourceA);
   });
