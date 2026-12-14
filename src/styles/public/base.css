@@ -277,6 +277,18 @@ body.cloned-body {
   height: auto !important;
 }
 
+/* Template "Flawless 02" — paragraf doa/kisah pilihan (Our Prayer, Doa & Ucapan,
+   Sebuah Kisah, Hadiah Pernikahan) sudah rata tengah di desktop, tetapi
+   post-14622.css memaksa `text-align: justify` pada @media(max-width:767px).
+   Paksa rata tengah di semua ukuran layar agar sama dengan tampilan desktop. */
+.bydreamy-cloned .elementor-14622 .elementor-element-7488880b,
+.bydreamy-cloned .elementor-14622 .elementor-element-3e0e7201,
+.bydreamy-cloned .elementor-14622 .elementor-element-770f4985,
+.bydreamy-cloned .elementor-14622 .elementor-element-79896728,
+.bydreamy-cloned .elementor-14622 .elementor-element-173c1d5 {
+  text-align: center !important;
+}
+
 .bydreamy-preview-bar {
   position: sticky;
   top: 0;

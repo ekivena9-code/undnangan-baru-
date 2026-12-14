@@ -119,6 +119,10 @@ function visibleSectionContent(section: Element): Element {
   content.querySelectorAll('*').forEach((element) => {
     if (isHiddenTarget(element, content)) element.remove();
   });
+  // Section induk yang dipertahankan bersama sub-section-nya hanya dipakai untuk
+  // konten miliknya sendiri (mis. judul + paragraf "Hadiah Pernikahan"). Buang
+  // sub-section bertanda agar isinya tidak dihitung dua kali.
+  content.querySelectorAll('[data-bydreamy-subsection]').forEach((element) => element.remove());
   return content;
 }
 
@@ -417,6 +421,12 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
       (section, index, all) => Boolean(section && !sections.includes(section) && all.indexOf(section) === index),
     );
     sections = [...openingSections, ...sections].filter((section) => !isHiddenTarget(section, section));
+    // Section besar kadang dipecah menjadi sub-section ber-`id` agar lebih mudah
+    // diisi satu per satu. Pemecahan itu meninggalkan konten milik section induk
+    // (mis. judul + paragraf pengantar) di luar sub-section mana pun — contohnya
+    // blok "Hadiah Pernikahan". Pertahankan section induk (ditandai dengan
+    // `data-bydreamy-subsection` pada sub-section-nya) supaya konten itu tetap
+    // bisa diedit tanpa terduplikasi.
     sections = sections.flatMap((section) => {
       const nestedSections = Array.from(section.querySelectorAll<HTMLElement>('[id]')).filter((candidate) => {
         if (!isSection(candidate) || isHiddenTarget(candidate, section)) return false;
@@ -432,7 +442,13 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
         }
         return true;
       });
-      return nestedSections.length > 1 ? nestedSections : [section];
+      if (nestedSections.length <= 1) return [section];
+      const hasOwnWidget = Array.from(section.querySelectorAll('[data-widget_type]')).some(
+        (widget) => !nestedSections.some((nested) => nested.contains(widget)),
+      );
+      if (!hasOwnWidget) return nestedSections;
+      nestedSections.forEach((nested) => nested.setAttribute('data-bydreamy-subsection', ''));
+      return [section, ...nestedSections];
     });
 
     const parsed = sections.map((section, index) => {
