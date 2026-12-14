@@ -61,10 +61,19 @@
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  transition:
+    background 0.16s var(--ease-out),
+    transform 0.14s var(--ease-out);
 }
 
-.sapa__back:hover {
-  background: rgba(246, 238, 227, 0.12);
+.sapa__back:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sapa__back:hover {
+    background: rgba(246, 238, 227, 0.12);
+  }
 }
 
 .sapa__stage {

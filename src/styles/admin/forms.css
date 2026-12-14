@@ -46,7 +46,7 @@
   font-size: 13px;
   color: var(--adm-ink);
   outline: none;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
 }
 
 .adm-input-plain:focus,
@@ -115,7 +115,7 @@
   flex: 0 0 34px;
   border-radius: 10px;
   background: #ddd6cb;
-  transition: background 0.18s ease;
+  transition: background 0.18s var(--ease-out);
 }
 
 .adm-toggle__thumb {
@@ -127,7 +127,7 @@
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  transition: transform 0.18s ease;
+  transition: transform 0.18s var(--ease-out);
 }
 
 .adm-toggle.is-on .adm-toggle__track {
@@ -237,6 +237,7 @@
   inset: 0;
   background: rgba(25, 23, 20, 0.52);
   backdrop-filter: blur(2px);
+  animation: adm-backdrop-in 0.2s var(--ease-out);
 }
 
 .adm-modal__panel {
@@ -249,17 +250,25 @@
   border-radius: 16px;
   box-shadow: 0 24px 70px -20px rgba(0, 0, 0, 0.45);
   overflow: hidden;
-  animation: adm-pop 0.18s ease;
+  animation: adm-pop 0.22s var(--ease-out);
 }
 
 .adm-modal__panel--wide {
   width: min(760px, 100%);
 }
 
+@keyframes adm-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Modals appear centered in the viewport, so transform-origin stays center;
+   the origin-aware rule is for popovers anchored to a trigger. */
 @keyframes adm-pop {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.99);
+    transform: translateY(6px) scale(0.97);
   }
 }
 
@@ -342,6 +351,7 @@
   color: var(--adm-muted);
   cursor: pointer;
   border-radius: 6px 6px 0 0;
+  transition: color 0.16s var(--ease-out), background 0.16s var(--ease-out);
 }
 
 .adm-tabs button:hover {

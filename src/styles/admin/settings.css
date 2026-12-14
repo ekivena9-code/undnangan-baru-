@@ -108,6 +108,7 @@
 
 .adm-highlight-list a {
   color: var(--adm-muted);
+  transition: color 0.16s var(--ease-out);
 }
 
 .adm-highlight-list a:hover {

@@ -11,7 +11,9 @@
   border-radius: 13px;
   overflow: hidden;
   box-shadow: var(--adm-shadow);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    transform 0.18s var(--ease-out),
+    box-shadow 0.18s var(--ease-out);
 }
 
 .adm-template:hover {
@@ -21,6 +23,10 @@
 
 .adm-template.is-pickable {
   cursor: pointer;
+}
+
+.adm-template.is-pickable:active {
+  transform: translateY(-1px) scale(0.98);
 }
 
 .adm-template.is-picked {
@@ -81,7 +87,9 @@
   background: linear-gradient(transparent, rgba(20, 18, 15, 0.72));
   opacity: 0;
   transform: translateY(6px);
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition:
+    opacity 0.18s var(--ease-out),
+    transform 0.18s var(--ease-out);
 }
 
 .adm-template:hover .adm-template__hover {
@@ -156,7 +164,16 @@
   background: #fff;
   color: var(--adm-ink);
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  transition:
+    background 0.16s var(--ease-out),
+    color 0.16s var(--ease-out),
+    border-color 0.16s var(--ease-out),
+    transform 0.14s var(--ease-out);
+}
+
+.adm-template__actions button:active,
+.adm-template__actions a:active {
+  transform: scale(0.92);
 }
 
 .adm-template__actions button:hover,
@@ -191,6 +208,91 @@
   .adm-template__actions a:focus-visible {
     outline-color: Highlight;
   }
+}
+
+/* -------------------------------------------------------- harga admin */
+.adm-price-grid {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.adm-price-card .adm-template__media {
+  aspect-ratio: 16 / 11;
+}
+
+.adm-price-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.adm-price-card__head h3 {
+  margin: 0;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--adm-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adm-price-card__head code {
+  display: block;
+  font-family: Consolas, monospace;
+  font-size: 10px;
+  color: var(--adm-muted);
+}
+
+.adm-price-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.adm-price-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.adm-price-field__label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--adm-muted);
+}
+
+.adm-price-field > small {
+  font-size: 10.5px;
+  color: var(--adm-muted);
+}
+
+.adm-price-field__input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adm-price-field__input .adm-input-plain {
+  flex: 1;
+  min-width: 0;
+}
+
+.adm-price-field__input .adm-icon-btn {
+  flex: 0 0 auto;
+}
+
+.adm-price-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--adm-line);
 }
 
 /* ----------------------------------------------------------- categories */
@@ -442,6 +544,13 @@
   background: none;
   color: #fff;
   cursor: pointer;
+  transition:
+    background 0.16s var(--ease-out),
+    transform 0.14s var(--ease-out);
+}
+
+.adm-media__actions button:active {
+  transform: scale(0.92);
 }
 
 .adm-media__actions button:hover {
@@ -472,6 +581,14 @@
   color: var(--adm-muted);
   cursor: pointer;
   text-align: left;
+  transition:
+    border-color 0.16s var(--ease-out),
+    color 0.16s var(--ease-out),
+    transform 0.14s var(--ease-out);
+}
+
+.adm-dropzone:active {
+  transform: scale(0.99);
 }
 
 .adm-dropzone:hover {

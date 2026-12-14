@@ -2,7 +2,8 @@
  * Peta slug template demo → komponen markup React.
  *
  * Dimuat malas (lazy): markup tiap template baru diunduh saat halamannya dibuka,
- * supaya bundle awal tetap kecil walau ada 25 template berukuran besar.
+ * supaya bundle awal tetap kecil walau semua halaman clone (template demo dan
+ * halaman website) berukuran besar.
  *
  * Komponen-komponen ini di-generate dari HTML sumber di src/content/pages lewat
  * `node scripts/generate-home-jsx.mjs <file.html> <Komponen>Markup`. Jangan
@@ -37,4 +38,19 @@ export const reactTemplateMarkups: Record<string, LazyExoticComponent<ComponentT
   'demo-watercolor-03-lotus': lazy(() => import('./Lotus03Markup').then((mod) => ({ default: mod.Lotus03Markup }))),
   'demo-watercolor-04-bluebell': lazy(() => import('./Bluebell04Markup').then((mod) => ({ default: mod.Bluebell04Markup }))),
   'demo-watercolor-05-rainlily': lazy(() => import('./Rainlily05Markup').then((mod) => ({ default: mod.Rainlily05Markup }))),
+  'portfolio-bydreamy': lazy(() => import('./PortfolioBydreamyMarkup').then((mod) => ({ default: mod.PortfolioBydreamyMarkup }))),
+  'portfolio': lazy(() => import('./PortfolioMarkup').then((mod) => ({ default: mod.PortfolioMarkup }))),
+  'video-statik': lazy(() => import('./VideoStatikMarkup').then((mod) => ({ default: mod.VideoStatikMarkup }))),
+  'wedding-frame': lazy(() => import('./WeddingFrameMarkup').then((mod) => ({ default: mod.WeddingFrameMarkup }))),
+  'katalog-website': lazy(() => import('./KatalogWebsiteMarkup').then((mod) => ({ default: mod.KatalogWebsiteMarkup }))),
+  'katalog-video-statik': lazy(() => import('./KatalogVideoStatikMarkup').then((mod) => ({ default: mod.KatalogVideoStatikMarkup }))),
+  'katalog-buku-tamu-fix': lazy(() => import('./KatalogBukuTamuMarkup').then((mod) => ({ default: mod.KatalogBukuTamuMarkup }))),
+  '404-not-found': lazy(() => import('./NotFoundMarkup').then((mod) => ({ default: mod.NotFoundMarkup }))),
+  'astri-ando': lazy(() => import('./AstriAndoMarkup').then((mod) => ({ default: mod.AstriAndoMarkup }))),
+  'felivia-jordie': lazy(() => import('./FeliviaJordieMarkup').then((mod) => ({ default: mod.FeliviaJordieMarkup }))),
+  'denisefarhan': lazy(() => import('./DeniseFarhanMarkup').then((mod) => ({ default: mod.DeniseFarhanMarkup }))),
+  'nida-maulana': lazy(() => import('./NidaMaulanaMarkup').then((mod) => ({ default: mod.NidaMaulanaMarkup }))),
+  'nisrina-tito': lazy(() => import('./NisrinaTitoMarkup').then((mod) => ({ default: mod.NisrinaTitoMarkup }))),
+  'via-hizkia': lazy(() => import('./ViaHizkiaMarkup').then((mod) => ({ default: mod.ViaHizkiaMarkup }))),
+  'tasha-ali': lazy(() => import('./TashaAliMarkup').then((mod) => ({ default: mod.TashaAliMarkup }))),
 };

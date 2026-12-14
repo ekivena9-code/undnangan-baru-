@@ -4,6 +4,7 @@ import type { PageRecord } from '../../data/types';
 import { rupiah } from '../../utils/format';
 import { parsePositiveInteger, validatePricePair } from '../../utils/price';
 import { updatePage, useDatabase } from '../../services/store';
+import { resolveMediaRef } from '../../utils/mediaRef';
 import { deleteBasePrice, listBasePrices, setBasePrices as saveBasePrices } from '../../services/affiliate';
 import { PageHeader, StatusPill } from '../ui';
 
@@ -118,7 +119,7 @@ export function PricesPage() {
       const price = parsePositiveInteger(draft.price)!;
       const base = basePrices[page.id];
       if (base && price < base) {
-        setError(`${page.label}: harga jual (Rp ${price.toLocaleString('id-ID')}) di bawah harga dasar (Rp ${base.toLocaleString('id-ID')}).`);
+        setError(`${page.label}: harga jual konsumen (Rp ${price.toLocaleString('id-ID')}) di bawah harga dasar (Rp ${base.toLocaleString('id-ID')}).`);
         return;
       }
       const priceCompare = draft.priceCompare.trim() ? parsePositiveInteger(draft.priceCompare) : null;
@@ -173,7 +174,7 @@ export function PricesPage() {
       <PageHeader
         eyebrow="Bisnis"
         title="Kelola Harga"
-        description="Atur harga jual publik dan harga dasar affiliate. Harga dasar bersifat rahasia: hanya admin yang melihatnya."
+        description="Atur harga jual konsumen dan harga dasar affiliate. Harga dasar menjadi batas minimum harga jual affiliate."
         actions={
           <>
             <button type="button" className="adm-btn adm-btn--ghost" onClick={() => void saveBase()} disabled={!baseChangedCount || savingBase}>
@@ -200,50 +201,47 @@ export function PricesPage() {
           </p>
         </div>
 
-        <div className="adm-table-wrap">
-          <table className="adm-table">
-            <thead>
-              <tr>
-                <th>Template</th>
-                <th>Status</th>
-                <th className="is-right">Harga jual (Rp)</th>
-                <th className="is-right">Harga coret (Rp)</th>
-                <th className="is-right">Harga dasar affiliate (Rp)</th>
-                <th className="is-right">Margin min.</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((page) => {
-                const draft = draftFor(page);
-                const price = parsePositiveInteger(draft.price);
-                const base = basePrices[page.id];
-                const sellingInvalid = sellingPriceInvalid(page);
-                const baseInvalid = basePriceInvalid(page);
-                const belowBase = price != null && base != null && price < base;
-                const margin = price != null && base != null ? price - base : null;
-                return (
-                  <tr key={page.id}>
-                    <td>
-                      <strong>{page.templateName || page.label}</strong>
-                      <small>{page.slug}</small>
-                    </td>
-                    <td><StatusPill status={page.status === 'published' ? 'published' : 'draft'} /></td>
-                    <td className="is-right">
+        <div className="adm-template-grid adm-price-grid">
+          {visible.map((page) => {
+            const draft = draftFor(page);
+            const price = parsePositiveInteger(draft.price);
+            const compare = parsePositiveInteger(draft.priceCompare);
+            const base = basePrices[page.id];
+            const sellingInvalid = sellingPriceInvalid(page);
+            const baseInvalid = basePriceInvalid(page);
+            const belowBase = price != null && base != null && price < base;
+            const margin = price != null && base != null ? price - base : null;
+            return (
+              <article className="adm-template adm-price-card" key={page.id}>
+                <div className="adm-template__media">
+                  <img src={resolveMediaRef(page.thumb, db.media)} alt={`Template ${page.label}`} loading="lazy" />
+                  <StatusPill status={page.status === 'published' ? 'published' : 'draft'} />
+                </div>
+                <div className="adm-price-card__body">
+                  <div className="adm-price-card__head">
+                    <h3>{page.templateName || page.label}</h3>
+                    <code>{page.slug}</code>
+                  </div>
+
+                  <div className="adm-price-fields">
+                    <div className="adm-price-field">
+                      <span className="adm-price-field__label">Harga jual konsumen</span>
                       <input
-                        className={`adm-input-plain adm-price-input${sellingInvalid || belowBase ? ' is-error' : ''}`}
+                        className={`adm-input-plain${sellingInvalid || belowBase ? ' is-error' : ''}`}
                         type="number"
                         min="1"
                         step="1"
                         inputMode="numeric"
                         value={draft.price}
                         onChange={(event) => setDraft(page, { price: event.target.value })}
-                        aria-label={`Harga jual ${page.label}`}
+                        aria-label={`Harga jual konsumen ${page.label}`}
                       />
-                      {price ? <small>{rupiah(price)}</small> : <small>Belum ada harga</small>}
-                    </td>
-                    <td className="is-right">
+                      <small>{price ? rupiah(price) : 'Belum ada harga'}</small>
+                    </div>
+                    <div className="adm-price-field">
+                      <span className="adm-price-field__label">Harga coret</span>
                       <input
-                        className={`adm-input-plain adm-price-input${sellingInvalid && draft.priceCompare.trim() ? ' is-error' : ''}`}
+                        className={`adm-input-plain${sellingInvalid && draft.priceCompare.trim() ? ' is-error' : ''}`}
                         type="number"
                         min="1"
                         step="1"
@@ -252,61 +250,66 @@ export function PricesPage() {
                         onChange={(event) => setDraft(page, { priceCompare: event.target.value })}
                         aria-label={`Harga coret ${page.label}`}
                       />
-                      {parsePositiveInteger(draft.priceCompare) ? <small>{rupiah(parsePositiveInteger(draft.priceCompare)!)}</small> : <small>Opsional</small>}
-                    </td>
-                    <td className="is-right">
-                      <div className="adm-inline" style={{ justifyContent: 'flex-end', gap: 6 }}>
-                        <input
-                          className={`adm-input-plain adm-price-input${baseInvalid ? ' is-error' : ''}`}
-                          type="number"
-                          min="1"
-                          step="1"
-                          inputMode="numeric"
-                          value={baseDraftFor(page)}
-                          placeholder="Belum diatur"
-                          onChange={(event) => {
-                            setBaseDrafts((current) => ({ ...current, [page.id]: event.target.value }));
-                            setNotice(null);
-                            setError(null);
-                          }}
-                          aria-label={`Harga dasar affiliate ${page.label}`}
-                        />
-                        {base ? (
-                          <button
-                            type="button"
-                            className="adm-icon-btn adm-icon-btn--danger"
-                            title="Hapus harga dasar"
-                            aria-label={`Hapus harga dasar ${page.label}`}
-                            onClick={() => setBaseDrafts((current) => ({ ...current, [page.id]: '' }))}
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        ) : null}
-                      </div>
-                      <small>{base ? `${rupiah(base)} · rahasia admin` : 'Kosongkan & simpan untuk hapus'}</small>
-                    </td>
-                    <td className="is-right">
-                      {margin == null ? (
-                        <small>—</small>
-                      ) : belowBase ? (
-                        <strong className="adm-text-danger">Di bawah dasar</strong>
-                      ) : (
-                        <strong className="adm-price-preview">{rupiah(margin)}</strong>
-                      )}
-                      {sellingInvalid ? <small className="adm-text-danger">{sellingInvalid}</small> : null}
-                      {baseInvalid ? <small className="adm-text-danger">{baseInvalid}</small> : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      <small>{compare ? rupiah(compare) : 'Opsional'}</small>
+                    </div>
+                  </div>
+
+                  <div className="adm-price-field">
+                    <span className="adm-price-field__label">Harga dasar affiliate</span>
+                    <div className="adm-price-field__input">
+                      <input
+                        className={`adm-input-plain${baseInvalid ? ' is-error' : ''}`}
+                        type="number"
+                        min="1"
+                        step="1"
+                        inputMode="numeric"
+                        value={baseDraftFor(page)}
+                        placeholder="Belum diatur"
+                        onChange={(event) => {
+                          setBaseDrafts((current) => ({ ...current, [page.id]: event.target.value }));
+                          setNotice(null);
+                          setError(null);
+                        }}
+                        aria-label={`Harga dasar affiliate ${page.label}`}
+                      />
+                      {base ? (
+                        <button
+                          type="button"
+                          className="adm-icon-btn adm-icon-btn--danger"
+                          title="Hapus harga dasar"
+                          aria-label={`Hapus harga dasar ${page.label}`}
+                          onClick={() => setBaseDrafts((current) => ({ ...current, [page.id]: '' }))}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      ) : null}
+                    </div>
+                    <small>{base ? `${rupiah(base)} · batas minimum` : 'Kosongkan & simpan untuk hapus'}</small>
+                  </div>
+
+                  <div className="adm-price-card__foot">
+                    <span className="adm-price-field__label">Komisi affiliate</span>
+                    {margin == null ? (
+                      <small>—</small>
+                    ) : belowBase ? (
+                      <strong className="adm-text-danger">Di bawah dasar</strong>
+                    ) : (
+                      <strong className="adm-price-preview">{rupiah(margin)}</strong>
+                    )}
+                  </div>
+
+                  {sellingInvalid ? <small className="adm-text-danger">{sellingInvalid}</small> : null}
+                  {baseInvalid ? <small className="adm-text-danger">{baseInvalid}</small> : null}
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
       <div className="adm-note">
         Klik <strong>Simpan Harga Jual</strong> untuk harga publik, dan <strong>Simpan Harga Dasar</strong> untuk harga dasar affiliate.
-        Harga dasar menentukan komisi minimum affiliate dan tidak pernah ditampilkan ke affiliate/pelanggan.
+        Harga jual konsumen tidak boleh di bawah harga dasar. Harga dasar juga terlihat oleh affiliate sebagai batas minimum harga jual.
       </div>
     </div>
   );

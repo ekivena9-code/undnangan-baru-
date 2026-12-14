@@ -235,6 +235,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
   padding: 12px 14px 0;
 }
 
@@ -243,15 +244,29 @@
 }
 
 .adm-section__field-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin: 0;
   padding: 12px 14px 0;
   color: var(--adm-ink);
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.adm-section__field-group-title svg {
+  flex: 0 0 auto;
+  color: var(--adm-gold-deep);
 }
 
 .adm-section__field-group .adm-section__texts {
   padding-top: 10px;
+}
+
+.adm-section__texts--single {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .adm-gift-account-entry {
@@ -307,6 +322,11 @@
 
 .adm-mini-field__font:focus {
   border-color: var(--adm-gold);
+}
+
+/* Tanpa label tipe, pilihan font tetap dirapatkan ke kanan. */
+.adm-mini-field__head > .adm-mini-field__font:only-child {
+  margin-left: auto;
 }
 
 .adm-mini-field input,
@@ -414,7 +434,7 @@
   border-radius: 5px 5px 0 0;
   background: linear-gradient(180deg, #c9a87c, #e3d3bd);
   min-height: 3px;
-  transition: height 0.4s ease;
+  transition: height 0.4s var(--ease-out);
 }
 
 .adm-chart__bar span {
@@ -560,6 +580,7 @@
 .adm-ranking a {
   color: var(--adm-muted);
   display: inline-flex;
+  transition: color 0.16s var(--ease-out);
 }
 
 .adm-ranking a:hover {
@@ -595,6 +616,11 @@
   border-bottom: 1px solid #f1ece4;
   font-size: 12px;
   color: var(--adm-ink);
+  transition: background 0.16s var(--ease-out);
+}
+
+.adm-quick a:active {
+  background: var(--adm-soft);
 }
 
 .adm-quick a:last-child {
@@ -849,10 +875,18 @@
   font-size: 9.5px;
   color: var(--adm-ink);
   cursor: pointer;
+  transition:
+    border-color 0.16s var(--ease-out),
+    color 0.16s var(--ease-out),
+    transform 0.14s var(--ease-out);
 }
 
 .adm-section-image__actions button:first-child {
   flex: 1;
+}
+
+.adm-section-image__actions button:active {
+  transform: scale(0.94);
 }
 
 .adm-section-image__actions button:hover {
@@ -1221,7 +1255,7 @@
 .adm-image-section__chevron {
   flex: 0 0 auto;
   color: var(--adm-muted);
-  transition: transform 0.18s ease;
+  transition: transform 0.18s var(--ease-out);
 }
 
 .adm-image-section:not([open]) .adm-image-section__chevron {
@@ -1376,6 +1410,14 @@
   cursor: pointer;
   text-align: left;
   font-family: inherit;
+  transition:
+    border-color 0.16s var(--ease-out),
+    box-shadow 0.16s var(--ease-out),
+    transform 0.14s var(--ease-out);
+}
+
+.adm-picker__item:active {
+  transform: scale(0.97);
 }
 
 .adm-picker__item img {

@@ -91,12 +91,20 @@
   border: 1px solid rgba(35, 33, 27, 0.12);
   background: #fff;
   color: #23211b;
-  transition: border-color 0.25s ease, transform 0.25s ease;
+  transition:
+    border-color 0.25s var(--ease-out),
+    transform 0.25s var(--ease-out);
 }
 
-a.contact-card:hover {
-  border-color: #23211b;
-  transform: translateY(-3px);
+@media (hover: hover) and (pointer: fine) {
+  a.contact-card:hover {
+    border-color: #23211b;
+    transform: translateY(-3px);
+  }
+}
+
+a.contact-card:active {
+  transform: translateY(-1px) scale(0.99);
 }
 
 .contact-card svg {

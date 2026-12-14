@@ -196,7 +196,7 @@
   border-radius: 9px;
   background: #fff;
   color: var(--adm-muted);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
 }
 
 .adm-input__shell:focus-within {

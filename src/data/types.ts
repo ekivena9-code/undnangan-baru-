@@ -200,6 +200,8 @@ export interface AffiliateTemplateOption {
   category: string | null;
   sortOrder: number;
   basePriceSet: boolean;
+  /** Harga dasar affiliate (Rp) yang ditetapkan admin. */
+  basePrice?: number | null;
   sellingPrice?: number | null;
   priceStatus: 'active' | 'inactive';
 }

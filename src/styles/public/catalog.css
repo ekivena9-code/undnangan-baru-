@@ -139,7 +139,15 @@
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition:
+    background 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out),
+    transform 0.14s var(--ease-out);
+}
+
+.catalog-filters a:active {
+  transform: scale(0.97);
 }
 
 .catalog-filters a span {
@@ -199,8 +207,15 @@
   transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.template-card:hover .template-card__media img {
-  transform: scale(1.045);
+@media (hover: hover) and (pointer: fine) {
+  .template-card:hover .template-card__media img {
+    transform: scale(1.045);
+  }
+
+  .template-card:hover .template-card__hover {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .template-card__badge {
@@ -246,10 +261,11 @@
   text-transform: uppercase;
   opacity: 0;
   transform: translateY(10px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition: opacity 0.28s var(--ease-out), transform 0.28s var(--ease-out);
 }
 
-.template-card:hover .template-card__hover {
+/* Tap feedback on touch: reveal the label briefly while pressing the card. */
+.template-card__media:active .template-card__hover {
   opacity: 1;
   transform: translateY(0);
 }
@@ -309,12 +325,21 @@
   height: 38px;
   border: 1px solid var(--brand-line);
   border-radius: 50%;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition:
+    background 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    transform 0.14s var(--ease-out);
 }
 
-.template-card:hover .template-card__arrow {
-  background: var(--brand-ink);
-  color: var(--brand-cream);
+.template-card__arrow:active {
+  transform: scale(0.92);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .template-card:hover .template-card__arrow {
+    background: var(--brand-ink);
+    color: var(--brand-cream);
+  }
 }
 
 .catalog-cta {
@@ -442,22 +467,26 @@
   justify-content: center;
   height: 46px;
   border: 2px solid #23211b;
-  border-right-width: 0;
+  margin-left: -2px;
   color: #848484;
   font-family: 'Poppins', sans-serif;
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
   text-align: center;
-  transition: color 0.2s ease, background 0.2s ease;
+  transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
+}
+
+.catalog-home-tab:active {
+  transform: scale(0.98);
 }
 
 .catalog-home-tab.is-first {
+  margin-left: 0;
   border-radius: 100px 0 0 100px;
 }
 
 .catalog-home-tab.is-last {
-  border-right-width: 2px;
   border-radius: 0 100px 100px 0;
 }
 
@@ -489,8 +518,10 @@
   transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.catalog-home-card:hover .catalog-home-card__media img {
-  transform: scale(1.04);
+@media (hover: hover) and (pointer: fine) {
+  .catalog-home-card:hover .catalog-home-card__media img {
+    transform: scale(1.04);
+  }
 }
 
 .catalog-home-card__badge {
@@ -555,7 +586,11 @@
   font-family: 'Poppins', sans-serif;
   font-size: 12px;
   line-height: 18px;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.14s var(--ease-out);
+}
+
+.catalog-home-btn:active {
+  transform: scale(0.97);
 }
 
 .catalog-home-btn--preview {
@@ -630,6 +665,11 @@
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  transition: background 0.2s var(--ease-out), transform 0.14s var(--ease-out);
+}
+
+.catalog-home-cta__button:active {
+  transform: scale(0.97);
 }
 
 @media (max-width: 1100px) {

@@ -117,8 +117,10 @@ export function AffiliateTemplatesPage() {
                         <StatusPill status={template.priceStatus === 'active' ? 'aktif' : 'belum dijual'} />
                       </td>
                       <td>
-                        {template.basePriceSet ? (
-                          <small>Diatur admin (rahasia)</small>
+                        {template.basePrice != null ? (
+                          <strong>{rupiah(template.basePrice)}</strong>
+                        ) : template.basePriceSet ? (
+                          <small>Diatur admin</small>
                         ) : (
                           <small className="adm-text-danger">Belum diatur admin</small>
                         )}
@@ -160,8 +162,8 @@ export function AffiliateTemplatesPage() {
       </section>
 
       <div className="adm-note">
-        Harga dasar bersifat rahasia dan hanya diketahui admin. Jika harga jual ditolak, naikkan harga sampai di atas
-        batas minimum atau hubungi admin. <Link to="/affiliate/profile"><Store size={13} /> Lengkapi profil toko</Link> agar
+        Harga jual tidak boleh di bawah harga dasar. Jika tombol simpan tidak aktif, atur dulu harga dasarnya atau hubungi
+        admin. <Link to="/affiliate/profile"><Store size={13} /> Lengkapi profil toko</Link> agar
         storefront siap dibagikan.
       </div>
     </div>

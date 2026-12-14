@@ -126,6 +126,7 @@ function templateOptionFromRow(row: Row): AffiliateTemplateOption {
     category: row.category == null ? null : str(row.category),
     sortOrder: num(row.sort_order),
     basePriceSet: row.base_price_set === true,
+    basePrice: row.base_price == null ? null : num(row.base_price),
     sellingPrice: row.selling_price == null ? null : num(row.selling_price),
     priceStatus: str(row.price_status, 'inactive') === 'active' ? 'active' : 'inactive',
   };

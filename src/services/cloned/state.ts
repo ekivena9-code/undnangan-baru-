@@ -440,13 +440,14 @@ export function applyPageState({ page, root, cleanups }: ClonedPageContext) {
     if (id.includes('::path:')) {
       setTextPreservingChildElements(target, text);
       if (/\r?\n/.test(text)) {
+        // Teks multi-baris butuh `pre-wrap` agar jeda baris dari editor tetap
+        // tampil. Perataan sengaja TIDAK dipaksa: biarkan template yang
+        // menentukan (mis. paragraf salam rata tengah, sedangkan kartu timeline
+        // rata kiri) supaya teks mengikuti desain halaman masing-masing.
         const previousWhiteSpace = target.style.whiteSpace;
-        const previousTextAlign = target.style.textAlign;
         target.style.whiteSpace = 'pre-wrap';
-        target.style.textAlign = 'left';
         cleanups.push(() => {
           target.style.whiteSpace = previousWhiteSpace;
-          target.style.textAlign = previousTextAlign;
         });
       }
     } else target.textContent = text;

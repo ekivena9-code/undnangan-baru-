@@ -1,5 +1,5 @@
-import { Eye, EyeOff, Image as ImageIcon, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { Clock, Eye, EyeOff, Image as ImageIcon, Link2, Plus, RotateCcw, Trash2, Type } from 'lucide-react';
+import { useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import type { MediaRecord } from '../../../data/types';
 import { uploadImageToMedia, uploadMediaToMedia } from '../../../services/store';
 import { HIDDEN_IMAGE_VALUE, resolveImageOverrides } from '../../../utils/imageOverrides';
@@ -84,6 +84,45 @@ const TAG_LABELS: Record<string, string> = {
   span: 'Teks',
   a: 'Tautan',
 };
+
+/** Label tipe yang terlalu umum; isinya sudah terlihat di kotak teks jadi tidak perlu ditampilkan. */
+const GENERIC_TEXT_LABELS = new Set([
+  'Judul utama',
+  'Judul',
+  'Subjudul',
+  'Subjudul kecil',
+  'Teks judul',
+  'Paragraf',
+  'Teks',
+  'Teks daftar',
+  'Tautan',
+]);
+
+/** Blok isi section yang seragam: judul blok + keterangan jumlah di kanan. */
+function FieldGroup({
+  icon,
+  title,
+  hint,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  hint?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="adm-section__field-group">
+      <div className="adm-section__field-group-head">
+        <h3 className="adm-section__field-group-title">
+          {icon}
+          {title}
+        </h3>
+        {hint ? <span className="adm-muted">{hint}</span> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
 
 export function SectionsTab({
   sections,
@@ -282,14 +321,22 @@ export function SectionsTab({
           group.headings.push(heading);
           headingGroups.set(group.id, group);
         });
+        const summary = [
+          `${visibleHeadings.length} teks`,
+          section.links.length ? `${section.links.length} tombol` : '',
+          section.media.length ? `${section.media.length} media` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
         const renderHeading = (heading: SectionHeading) => {
           const current = overrides[heading.id] ?? heading.text;
           const label = heading.label || TAG_LABELS[heading.tag] || heading.tag.toUpperCase();
+          const showLabel = !GENERIC_TEXT_LABELS.has(label);
           return (
             <div key={heading.id} className="adm-mini-field adm-mini-field--row">
               <label className="adm-mini-field__body">
                 <span className="adm-mini-field__head">
-                  <em>{label}</em>
+                  {showLabel && <em>{label}</em>}
                   <select
                     className="adm-mini-field__font"
                     title="Ganti font teks ini"
@@ -352,7 +399,7 @@ export function SectionsTab({
                 </div>
               </div>
               <div className="adm-section__tools">
-                <span className="adm-muted">{visibleHeadings.length} teks</span>
+                <span className="adm-muted">{summary}</span>
                 {!isNew && (
                   <button
                     type="button"
@@ -387,9 +434,13 @@ export function SectionsTab({
             </header>
 
             {regularHeadings.length > 0 && (
-              <div className="adm-section__texts">
-                {regularHeadings.map(renderHeading)}
-              </div>
+              <FieldGroup
+                icon={<Type size={12} />}
+                title="Teks & Judul"
+                hint={`${regularHeadings.length} teks`}
+              >
+                <div className="adm-section__texts">{regularHeadings.map(renderHeading)}</div>
+              </FieldGroup>
             )}
 
             {Array.from(headingGroups.values())
@@ -448,56 +499,71 @@ export function SectionsTab({
               </div>
               ))}
 
-            {section.countdowns.map((countdown) => {
-              const key = `${COUNTDOWN_PREFIX}${countdown.id}`;
-              const timestamp = Number(overrides[key]) || countdown.timestamp;
-              return (
-                <label key={key} className="adm-mini-field">
-                  <span className="adm-mini-field__head">
-                    <em>Waktu countdown (WIB)</em>
-                    <span className="adm-muted">Asia/Jakarta</span>
-                  </span>
-                  <input
-                    type="datetime-local"
-                    value={countdownInputValue(timestamp)}
-                    onChange={(event) => {
-                      const nextTimestamp = countdownTimestamp(event.target.value);
-                      if (nextTimestamp === null) return;
-                      setOverrides((state) => ({ ...state, [key]: String(nextTimestamp) }));
-                    }}
-                  />
-                </label>
-              );
-            })}
+            {section.countdowns.length > 0 && (
+              <FieldGroup
+                icon={<Clock size={12} />}
+                title="Waktu Countdown"
+                hint={`zona waktu ${COUNTDOWN_TIME_ZONE}`}
+              >
+                <div className="adm-section__texts adm-section__texts--single">
+                  {section.countdowns.map((countdown) => {
+                    const key = `${COUNTDOWN_PREFIX}${countdown.id}`;
+                    const timestamp = Number(overrides[key]) || countdown.timestamp;
+                    return (
+                      <label key={key} className="adm-mini-field">
+                        <span className="adm-mini-field__head">
+                          <em>Tanggal &amp; waktu</em>
+                        </span>
+                        <input
+                          type="datetime-local"
+                          value={countdownInputValue(timestamp)}
+                          onChange={(event) => {
+                            const nextTimestamp = countdownTimestamp(event.target.value);
+                            if (nextTimestamp === null) return;
+                            setOverrides((state) => ({ ...state, [key]: String(nextTimestamp) }));
+                          }}
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </FieldGroup>
+            )}
 
             {section.links.length > 0 && (
-              <div className="adm-section__texts">
-                <p className="adm-note adm-note--compact">
-                  Isi URL tombol di bawah. Kosongkan untuk memakai tautan bawaan template.
-                </p>
-                {section.links.map((link) => (
-                  <label key={link.id} className="adm-mini-field">
-                    <span className="adm-mini-field__head">
-                      <em>{link.label}</em>
-                      <span className="adm-muted">{link.text}</span>
-                    </span>
-                    <input
-                      type="url"
-                      value={linkOverrides[link.id] ?? link.href}
-                      placeholder={link.href}
-                      onChange={(event) =>
-                        setLinkOverrides((state) => {
-                          const next = { ...state };
-                          const value = event.target.value.trim();
-                          if (value) next[link.id] = value;
-                          else delete next[link.id];
-                          return next;
-                        })
-                      }
-                    />
-                  </label>
-                ))}
-              </div>
+              <FieldGroup
+                icon={<Link2 size={12} />}
+                title="Tautan Tombol"
+                hint={`${section.links.length} tombol`}
+              >
+                <div className="adm-section__texts adm-section__texts--single">
+                  <p className="adm-note adm-note--compact">
+                    Isi URL tombol di bawah. Kosongkan untuk memakai tautan bawaan template.
+                  </p>
+                  {section.links.map((link) => (
+                    <label key={link.id} className="adm-mini-field">
+                      <span className="adm-mini-field__head">
+                        <em>{link.label}</em>
+                        <span className="adm-muted">{link.text}</span>
+                      </span>
+                      <input
+                        type="url"
+                        value={linkOverrides[link.id] ?? link.href}
+                        placeholder={link.href}
+                        onChange={(event) =>
+                          setLinkOverrides((state) => {
+                            const next = { ...state };
+                            const value = event.target.value.trim();
+                            if (value) next[link.id] = value;
+                            else delete next[link.id];
+                            return next;
+                          })
+                        }
+                      />
+                    </label>
+                  ))}
+                </div>
+              </FieldGroup>
             )}
 
             {section.media.length > 0 && (

@@ -8,11 +8,14 @@ import { resolveMediaRef } from '../../utils/mediaRef';
 import { ConfirmButton, EmptyState, PageHeader, StatusPill, Toolbar } from '../ui';
 
 type FilterStatus = 'all' | 'published' | 'draft';
+type SortKey = 'recent' | 'az' | 'views';
 
 export function InvitationsPage() {
   const db = useDatabase();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<FilterStatus>('all');
+  const [sort, setSort] = useState<SortKey>('recent');
+  const [view, setView] = useState<'grid' | 'table'>('grid');
 
   const invitations = useMemo(() => {
     const list = db.pages.filter(isInvitation).filter((page) => {
@@ -20,8 +23,12 @@ export function InvitationsPage() {
       if (!query) return true;
       return `${page.label} ${page.templateName || ''} ${page.route}`.toLowerCase().includes(query.toLowerCase());
     });
-    return list.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-  }, [db.pages, query, status]);
+    return list.sort((a, b) => {
+      if (sort === 'az') return a.label.localeCompare(b.label);
+      if (sort === 'views') return (b.views || 0) - (a.views || 0);
+      return (b.updatedAt || '').localeCompare(a.updatedAt || '');
+    });
+  }, [db.pages, query, status, sort]);
 
   return (
     <div className="adm-page">
@@ -58,6 +65,19 @@ export function InvitationsPage() {
               </button>
             ))}
           </div>
+          <div className="adm-seg">
+            <button type="button" className={view === 'grid' ? 'is-active' : undefined} onClick={() => setView('grid')}>
+              Galeri
+            </button>
+            <button type="button" className={view === 'table' ? 'is-active' : undefined} onClick={() => setView('table')}>
+              Tabel
+            </button>
+          </div>
+          <select className="adm-select" value={sort} onChange={(event) => setSort(event.target.value as SortKey)}>
+            <option value="recent">Terbaru diubah</option>
+            <option value="az">Nama A–Z</option>
+            <option value="views">Paling dilihat</option>
+          </select>
         </Toolbar>
 
         {invitations.length === 0 ? (
@@ -70,6 +90,51 @@ export function InvitationsPage() {
               </Link>
             }
           />
+        ) : view === 'grid' ? (
+          <div className="adm-template-grid">
+            {invitations.map((page) => (
+              <article key={page.id} className="adm-template">
+                <div className="adm-template__media">
+                  {page.thumb ? (
+                    <img src={resolveMediaRef(page.thumb, db.media)} alt={page.label} />
+                  ) : (
+                    <span className="adm-row-title__icon">
+                      <Mail size={26} />
+                    </span>
+                  )}
+                  <StatusPill status={page.status} />
+                  <div className="adm-template__hover">
+                    <Link to={`/admin/preview/${page.id}`}>
+                      <Eye size={15} /> Pratinjau
+                    </Link>
+                    <Link to={`/admin/invitations/${page.id}`}>
+                      <FilePenLine size={15} /> Edit
+                    </Link>
+                  </div>
+                </div>
+                <div className="adm-template__body">
+                  <div>
+                    <h3>{page.label}</h3>
+                    <code>{page.route}</code>
+                  </div>
+                  <div className="adm-template__actions">
+                    {page.status === 'published' && (
+                      <Link to={page.route} target="_blank" title="Buka undangan">
+                        <ArrowUpRight size={15} />
+                      </Link>
+                    )}
+                    <ConfirmButton
+                      className=""
+                      message={`Hapus undangan "${page.label}"? Tindakan tidak bisa dibatalkan.`}
+                      onConfirm={() => deletePage(page.id)}
+                    >
+                      <Trash2 size={15} />
+                    </ConfirmButton>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
         ) : (
           <div className="adm-table-wrap">
             <table className="adm-table adm-table--pages">

@@ -5,6 +5,7 @@ import type { PageRecord } from '../data/types';
 import { useDatabase } from '../services/store';
 import { rewriteAssetRefs, assetUrl } from '../utils/assetUrl';
 import { decodeHtmlEntities } from '../utils/html';
+import { htmlToReact } from '../utils/htmlToReact';
 import { applyImageOverrides, resolveImageOverrides } from '../utils/imageOverrides';
 
 export interface MarkupProps {
@@ -65,6 +66,12 @@ export function ReactPage({ page, Markup }: ReactPageProps) {
     </div>
   );
 
+  // Blok HTML tambahan dari editor admin dirender sebagai elemen React juga.
+  const extraHtmlNode = useMemo(
+    () => (page.extraHtml ? htmlToReact(rewrite(page.extraHtml)) : null),
+    [page.extraHtml, rewrite],
+  );
+
   return (
     <div className="bydreamy-cloned-shell">
       {(!cssReady || !markupReady) && loader}
@@ -77,7 +84,7 @@ export function ReactPage({ page, Markup }: ReactPageProps) {
         <Suspense fallback={null}>
           <MountedMarkup Markup={Markup} rewrite={rewrite} onReady={setMarkupReady} />
         </Suspense>
-        {page.extraHtml && <div dangerouslySetInnerHTML={{ __html: rewrite(page.extraHtml) }} />}
+        {extraHtmlNode}
       </div>
     </div>
   );

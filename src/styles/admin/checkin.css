@@ -85,6 +85,14 @@
   font-weight: 500;
   letter-spacing: 0.02em;
   cursor: pointer;
+  transition:
+    background 0.16s var(--ease-out),
+    color 0.16s var(--ease-out),
+    transform 0.14s var(--ease-out);
+}
+
+.adm-checkin-tabs button:active {
+  transform: scale(0.97);
 }
 
 .adm-checkin-tabs button:hover {

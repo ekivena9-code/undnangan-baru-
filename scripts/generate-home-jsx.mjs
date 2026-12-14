@@ -3,6 +3,12 @@
  * instead of dangerouslySetInnerHTML. Class names, data attributes and text
  * nodes are kept verbatim to preserve the original design.
  *
+ * Halaman yang diekspor sebagai dokumen HTML utuh ditangani juga: pembungkus
+ * <html>/<head>/<body> dibuka (isinya dipakai apa adanya, sama seperti perilaku
+ * innerHTML sebelumnya), dan <script> diberi tipe MIME tak dikenal supaya
+ * browser tidak mengeksekusinya sendiri — eksekusinya ditangani sekali oleh
+ * services/cloned/scripts.ts.
+ *
  * Usage: node scripts/generate-home-jsx.mjs [file.html] [MarkupComponent]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -30,6 +36,7 @@ function decode(value) {
 
 const ATTR_NAMES = {
   class: 'className',
+  charset: 'charSet',
   for: 'htmlFor',
   tabindex: 'tabIndex',
   itemscope: 'itemScope',
@@ -80,6 +87,9 @@ const VOID_TAGS = new Set([
   'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta',
   'param', 'source', 'track', 'wbr',
 ]);
+
+// Pembungkus dokumen dilewati: isinya yang dipakai, tag-nya tidak.
+const DOCUMENT_WRAPPERS = new Set(['html', 'head', 'body']);
 
 const CAMEL_CASE = /-([a-z])/g;
 
@@ -202,7 +212,11 @@ function convert(html) {
     const closing = /^\s*\//.test(raw);
     const tagMatch = raw.match(/^\s*\/?\s*([a-zA-Z][\w:-]*)/);
     if (!tagMatch) continue;
-    const tag = tagMatch[1];
+    // Nama tag HTML tidak peka huruf besar/kecil (ekspor berisi <Span>), jadi
+    // diseragamkan ke huruf kecil seperti yang dibaca browser.
+    const tag = tagMatch[1].toLowerCase();
+
+    if (DOCUMENT_WRAPPERS.has(tag)) continue;
 
     if (closing) {
       // The WordPress export contains stray closing tags (e.g. </a> without an
@@ -215,13 +229,16 @@ function convert(html) {
       const closeTag = `</${tag}>`;
       const contentEnd = html.indexOf(closeTag, cursor);
       if (contentEnd >= 0) {
-        lines.push(`<${tag}>{${JSON.stringify(html.slice(cursor, contentEnd))}}</${tag}>`);
+        // Script tetap ikut ke markup, tapi tipenya diganti supaya browser
+        // tidak menjalankannya diam-diam saat React memasang elemen.
+        const type = tag === 'script' ? ' type="text/bydreamy-page"' : '';
+        lines.push(`<${tag}${type}>{${JSON.stringify(html.slice(cursor, contentEnd))}}</${tag}>`);
         cursor = contentEnd + closeTag.length;
         continue;
       }
     }
 
-    const selectedValue = tag.toLowerCase() === 'select' ? selectedOptionValue(html, cursor) : null;
+    const selectedValue = tag === 'select' ? selectedOptionValue(html, cursor) : null;
     const attributes = serializeAttributes(raw.slice(tagMatch[0].length), tag, selectedValue);
     if (VOID_TAGS.has(tag)) {
       lines.push(`<${tag}${attributes} />`);

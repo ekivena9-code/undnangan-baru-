@@ -13,6 +13,10 @@
   --font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
   --font-script: 'MonteCarlo', 'Great Vibes', cursive;
+  /* Custom easing curves: built-in CSS easings are too weak to feel intentional. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 body.cloned-body {
@@ -32,6 +36,25 @@ body.cloned-body {
 
 .bydreamy-cloned {
   isolation: isolate;
+}
+
+/* Monochrome theme — the "Aruna Copy" template, plus every invitation created
+   from it. The treatment is keyed to the template name (not the page slug):
+   invitations inherit `template_name` but get their own random slug, so a
+   slug-scoped rule would silently skip them in the editor preview. A fixed,
+   click-through overlay applies a full black-and-white treatment (photos
+   included). Grayscale is done with backdrop-filter rather than `filter` on the
+   content tree: these pages keep position:fixed elements (header, side menu,
+   parallax background) nested inside their containers, and `filter` on an
+   ancestor would become their containing block and break them. */
+.bydreamy-cloned[data-page-template='Aruna Copy']::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  -webkit-backdrop-filter: grayscale(1);
+  backdrop-filter: grayscale(1);
 }
 
 .bydreamy-cloned .elementor-gallery__container.bydreamy-gallery-grid {
@@ -99,6 +122,19 @@ body.cloned-body {
 
 @media (prefers-reduced-motion: reduce) {
   .bydreamy-cloned .bydreamy-bg-slideshow .bydreamy-bg-slide { transition: none; }
+
+  /* App-owned brand UI: keep opacity/color feedback, remove movement. */
+  .bydreamy-site *,
+  .bydreamy-state *,
+  .bydreamy-loader *,
+  .bydreamy-lightbox *,
+  .bydreamy-modal-panel *,
+  .bydreamy-preview-bar * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Pemutar video yang dibuat ulang dari data-settings Elementor. */
@@ -155,6 +191,11 @@ body.cloned-body {
   line-height: 1;
   cursor: pointer;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  transition: transform 0.14s var(--ease-out);
+}
+
+.bydreamy-video-play:active {
+  transform: translate(-50%, -50%) scale(0.94);
 }
 
 .bydreamy-cloned .bydreamy-video-play span {
@@ -339,16 +380,30 @@ body.cloned-body {
   letter-spacing: 0.14em;
   text-decoration: none;
   text-transform: uppercase;
-  transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease;
+  transition:
+    background 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out),
+    transform 0.14s var(--ease-out);
 }
 
-.bydreamy-btn:hover,
-.site-btn:hover {
-  transform: translateY(-2px);
+.bydreamy-btn:active,
+.site-btn:active {
+  transform: scale(0.97);
+}
+
+/* Lift on hover is a pointer-only affordance: touch fires hover on tap and
+   would leave the button stuck in its lifted state. */
+@media (hover: hover) and (pointer: fine) {
+  .bydreamy-btn:hover,
+  .site-btn:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .site-btn.is-disabled,
-.site-btn.is-disabled:hover {
+.site-btn.is-disabled:hover,
+.site-btn.is-disabled:active {
   opacity: 0.55;
   cursor: not-allowed;
   transform: none;
@@ -386,6 +441,15 @@ body.cloned-body {
   font-size: 24px;
   line-height: 1;
   cursor: pointer;
+  transition: background 0.16s var(--ease-out), transform 0.14s var(--ease-out);
+}
+
+.bydreamy-lightbox__close:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.bydreamy-lightbox__close:active {
+  transform: scale(0.92);
 }
 
 .bydreamy-lightbox__figure {

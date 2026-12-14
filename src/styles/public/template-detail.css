@@ -185,6 +185,11 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.14s var(--ease-out);
+}
+
+.template-preview__controls button:active {
+  transform: scale(0.97);
 }
 
 .template-preview__controls button.is-active {
@@ -199,7 +204,7 @@
   border-radius: 14px;
   background: #fff;
   box-shadow: 0 26px 70px rgba(80, 58, 38, 0.12);
-  transition: max-width 0.35s ease;
+  transition: max-width 0.35s var(--ease-out);
 }
 
 .template-frame--desktop {

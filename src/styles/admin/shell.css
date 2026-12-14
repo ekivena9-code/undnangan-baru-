@@ -89,7 +89,14 @@
   border-radius: 9px;
   font-size: 13px;
   color: rgba(246, 241, 232, 0.74);
-  transition: background 0.16s ease, color 0.16s ease;
+  transition:
+    background 0.16s var(--ease-out),
+    color 0.16s var(--ease-out),
+    transform 0.14s var(--ease-out);
+}
+
+.adm-nav a:active {
+  transform: scale(0.98);
 }
 
 .adm-nav a:hover {
@@ -109,7 +116,7 @@
 .adm-nav__chevron {
   margin-left: auto;
   opacity: 0;
-  transition: opacity 0.16s ease;
+  transition: opacity 0.16s var(--ease-out);
 }
 
 .adm-nav a:hover .adm-nav__chevron,

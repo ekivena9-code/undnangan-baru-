@@ -5,6 +5,7 @@ import { useActivateClonedPage } from '../../hooks/useActivateClonedPage';
 import { usePageHtml } from '../../hooks/usePageHtml';
 import { usePageStylesheet } from '../../hooks/usePageStylesheet';
 import { decodeHtmlEntities, withLazyAudio } from '../../utils/html';
+import { htmlToReact } from '../../utils/htmlToReact';
 import { assetUrl, rewriteAssetRefs } from '../../utils/assetUrl';
 import { applyImageOverrides, resolveImageOverrides } from '../../utils/imageOverrides';
 import { editorPathForPage } from '../../utils/invitations';
@@ -35,6 +36,10 @@ export function ClonedPage({ pageId, preview = false }: ClonedPageProps) {
     Boolean(displayHtml),
     resolvedOverrides,
   );
+  // Markah hasil clone dirender sebagai elemen React (bukan innerHTML) supaya
+  // struktur halaman ikut hidup di dalam pohon React; interaksi, animasi dan
+  // script-nya tetap ditangani activateClonedPage seperti sebelumnya.
+  const content = useMemo(() => (displayHtml ? htmlToReact(displayHtml) : null), [displayHtml]);
   const isPublished = !page || page.status === 'published' || preview;
   useActivateClonedPage(rootRef, isPublished ? page : undefined, Boolean(displayHtml) && cssReady);
 
@@ -104,9 +109,12 @@ export function ClonedPage({ pageId, preview = false }: ClonedPageProps) {
           ref={rootRef}
           className="bydreamy-cloned"
           data-page-id={page.id}
+          data-page-slug={page.slug}
+          data-page-template={page.templateName || ''}
           style={{ visibility: cssReady ? 'visible' : 'hidden' }}
-          dangerouslySetInnerHTML={{ __html: displayHtml }}
-        />
+        >
+          {content}
+        </div>
       )}
     </div>
   );

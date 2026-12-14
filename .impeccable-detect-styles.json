@@ -1,0 +1,15 @@
+[
+  {
+    "antipattern": "side-tab",
+    "name": "Side-tab accent border",
+    "description": "A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.",
+    "severity": "warning",
+    "category": "slop",
+    "file": "D:\\attar2\\src\\styles\\public\\catalog.css",
+    "line": 489,
+    "snippet": "border-right-width: 2px",
+    "importedBy": [
+      "public.css"
+    ]
+  }
+]

@@ -72,6 +72,14 @@
   font-size: 11.5px;
   color: var(--adm-ink);
   cursor: pointer;
+  transition:
+    background 0.16s var(--ease-out),
+    color 0.16s var(--ease-out),
+    transform 0.14s var(--ease-out);
+}
+
+.adm-seg button:active {
+  transform: scale(0.97);
 }
 
 .adm-seg button:hover:not(.is-active) {
@@ -103,6 +111,14 @@
   font-size: 11.5px;
   color: var(--adm-muted);
   cursor: pointer;
+  transition:
+    background 0.16s var(--ease-out),
+    color 0.16s var(--ease-out),
+    transform 0.14s var(--ease-out);
+}
+
+.adm-filter-tabs button:active {
+  transform: scale(0.97);
 }
 
 .adm-filter-tabs button:hover {
@@ -374,7 +390,16 @@
   background: #fff;
   color: var(--adm-ink);
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  transition:
+    background 0.16s var(--ease-out),
+    color 0.16s var(--ease-out),
+    border-color 0.16s var(--ease-out),
+    transform 0.14s var(--ease-out);
+}
+
+.adm-actions a:not(.adm-btn):active,
+.adm-actions button:not(.adm-btn):active {
+  transform: scale(0.94);
 }
 
 .adm-actions a:not(.adm-btn):hover,
@@ -432,7 +457,7 @@
 .adm-person__name svg {
   color: var(--adm-muted);
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.15s var(--ease-out);
 }
 
 .adm-person__name:hover {

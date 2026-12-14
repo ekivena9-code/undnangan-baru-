@@ -48,6 +48,43 @@ function cleanText(value: string | null | undefined): string {
   return (value || '').replace(/\s+/g, ' ').trim();
 }
 
+/** Terjemahan singkat data-widget_type Elementor supaya judul section tidak menampilkan jargon mentah. */
+const WIDGET_LABELS: Record<string, string> = {
+  'heading.default': 'Judul',
+  'text-editor.default': 'Paragraf Teks',
+  'button.default': 'Tombol',
+  'image.default': 'Gambar',
+  'image-gallery.default': 'Galeri Foto',
+  'image-carousel.default': 'Karusel Foto',
+  'video.default': 'Video',
+  'audio.default': 'Musik',
+  'icon.default': 'Ikon',
+  'icon-list.default': 'Daftar Ikon',
+  'icon-box.default': 'Kotak Ikon',
+  'image-box.default': 'Kotak Gambar',
+  'divider.default': 'Pembatas',
+  'spacer.default': 'Jarak Kosong',
+  'google_maps.default': 'Peta Lokasi',
+  'counter.default': 'Angka Statistik',
+  'progress.default': 'Progres',
+  'accordion.default': 'Akordeon',
+  'tabs.default': 'Tab',
+  'testimonial.default': 'Testimoni',
+  'html.default': 'Konten Khusus',
+  'text-path.default': 'Teks Melengkung',
+  'weddingpress-countdown.default': 'Hitung Mundur',
+  'weddingpress-datekit.default': 'Tanggal Acara',
+  'weddingpress-forms.default': 'Formulir',
+};
+
+function widgetLabel(widgetType: string): string {
+  if (!widgetType) return '';
+  const known = WIDGET_LABELS[widgetType];
+  if (known) return known;
+  const base = widgetType.split('.')[0].replace(/[-_]/g, ' ').trim();
+  return base ? base.charAt(0).toUpperCase() + base.slice(1) : '';
+}
+
 function isInstagramButton(target: Element): boolean {
   const link = target.closest('a[href]');
   return /instagram|@username/i.test(`${link?.getAttribute('href') || ''} ${cleanText(target.textContent)}`);
@@ -132,8 +169,13 @@ function childPath(parent: Element, target: Element): string | null {
   return node === parent ? indexes.join('.') : null;
 }
 
-function appendEditableTextTargets(section: Element, headings: SectionHeading[]) {
-  const existing = new Set(headings.map((heading) => heading.id));
+interface CollectedText {
+  heading: SectionHeading;
+  element: Element;
+}
+
+function appendEditableTextTargets(section: Element, collected: CollectedText[]) {
+  const existing = new Set(collected.map((item) => item.heading.id));
 
   EDITABLE_TEXT_TARGETS.forEach(({ selector, tag, label, linkChild }) => {
     section.querySelectorAll(selector).forEach((match) => {
@@ -149,7 +191,7 @@ function appendEditableTextTargets(section: Element, headings: SectionHeading[])
       const id = `${widgetId}::path:${path}`;
       if (existing.has(id)) return;
       existing.add(id);
-      headings.push({ id, tag, text, label });
+      collected.push({ element: target, heading: { id, tag, text, label } });
     });
   });
 }
@@ -393,21 +435,28 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
       return nestedSections.length > 1 ? nestedSections : [section];
     });
 
-    return sections.map((section, index) => {
+    const parsed = sections.map((section, index) => {
       const content = visibleSectionContent(section);
-      const headings = Array.from(content.querySelectorAll('.elementor-heading-title'))
-        .map((heading) => {
-          const holder = heading.closest('[data-id]');
-          const id = holder?.getAttribute('data-id') || '';
-          if (!id) return null;
-          return {
+      const orderOf = new Map<Element, number>();
+      Array.from(content.querySelectorAll('*')).forEach((element, order) => orderOf.set(element, order));
+      const collected: CollectedText[] = [];
+      content.querySelectorAll('.elementor-heading-title').forEach((heading) => {
+        const holder = heading.closest('[data-id]');
+        const id = holder?.getAttribute('data-id') || '';
+        if (!id) return;
+        collected.push({
+          element: heading,
+          heading: {
             id,
             tag: heading.tagName.toLowerCase(),
             text: cleanText(heading.textContent).slice(0, 120),
-          };
-        })
-        .filter(Boolean) as SectionInfo['headings'];
-      appendEditableTextTargets(content, headings);
+          },
+        });
+      });
+      appendEditableTextTargets(content, collected);
+      // Susun mengikuti urutan tampil di halaman supaya pengisian lebih mudah diikuti.
+      collected.sort((left, right) => (orderOf.get(left.element) ?? 0) - (orderOf.get(right.element) ?? 0));
+      const headings = collected.map((item) => item.heading);
 
       const firstHeading = headings[0]?.text;
       const widget = content.querySelector('[data-widget_type]')?.getAttribute('data-widget_type') || '';
@@ -419,7 +468,7 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
             ? coverVisual
               ? 'Panel Pembuka'
               : 'Cover Pembuka'
-            : firstHeading || widget || `Section ${index + 1}`;
+            : firstHeading || widgetLabel(widget) || `Section ${index + 1}`;
             const sectionHeadings = /wedding gift/i.test(sectionLabel)
               ? groupWeddingGiftHeadings(section, headings)
               : headings;
@@ -490,6 +539,15 @@ export function parseSections(html: string, cssText = ''): SectionInfo[] {
         links: collectSectionLinks(content, sectionLabel),
         countdowns: Array.from(countdowns.values()),
       };
+    });
+
+    // Beri nomor kalau ada beberapa section dengan judul sama supaya tidak tertukar.
+    const seen = new Map<string, number>();
+    return parsed.map((info) => {
+      const key = info.label || 'Section';
+      const count = (seen.get(key) || 0) + 1;
+      seen.set(key, count);
+      return count > 1 ? { ...info, label: `${key} (${count})` } : info;
     });
   } catch {
     return [];
