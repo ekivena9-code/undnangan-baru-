@@ -112,17 +112,37 @@ async function publicPhoto(page: Invitation, apiUrl: string, apiKey: string, ori
     }
   }
 
+  const apiHost = (() => {
+    try {
+      return new URL(apiUrl).hostname.toLowerCase();
+    } catch {
+      return '';
+    }
+  })();
+  const isStaleSupabase = (value: string) => {
+    try {
+      const host = new URL(value).hostname.toLowerCase();
+      return Boolean(apiHost && host.endsWith('.supabase.co') && host !== apiHost);
+    } catch {
+      return false;
+    }
+  };
   const assetBase = env('VITE_ASSET_BASE');
   const resolvedOverrides = preferred
     .map(([source, target]) => ({
       sourceScore: scoreSource(source),
       url: target.startsWith('media:') ? mediaById.get(Number(target.slice('media:'.length))) || '' : target,
     }))
-    .sort((a, b) => b.sourceScore - a.sourceScore || imageScore(b.url) - imageScore(a.url))
+    .sort(
+      (a, b) =>
+        Number(isStaleSupabase(a.url)) - Number(isStaleSupabase(b.url)) ||
+        b.sourceScore - a.sourceScore ||
+        imageScore(b.url) - imageScore(a.url),
+    )
     .map((item) => item.url);
   const htmlImages = htmlImageUrls(`${page.content_html || ''}\n${page.extra_html || ''}`)
     .filter((url) => !isBrandAsset(url))
-    .sort((a, b) => imageScore(b) - imageScore(a));
+    .sort((a, b) => Number(isStaleSupabase(a)) - Number(isStaleSupabase(b)) || imageScore(b) - imageScore(a));
   const candidates = [
     ...resolvedOverrides,
     ...htmlImages,
@@ -130,11 +150,30 @@ async function publicPhoto(page: Invitation, apiUrl: string, apiKey: string, ori
   ];
 
   for (const candidate of candidates) {
-    if (isBrandAsset(candidate) || !isImageAsset(candidate)) continue;
+    if (isBrandAsset(candidate) || !isImageAsset(candidate) || isStaleSupabase(candidate)) continue;
     const resolved = absoluteImageUrl(candidate, origin, assetBase);
     if (resolved) return resolved;
   }
   return null;
+}
+
+function shareImageUrl(image: string, origin: string): string {
+  const source = new URL(image);
+  if (
+    !/^[a-z0-9-]+\.supabase\.co$/i.test(source.hostname) ||
+    !source.pathname.startsWith('/storage/v1/object/public/assets/')
+  ) {
+    return image;
+  }
+  // Konversi WebP -> JPG 1200x630 via Netlify Image CDN agar kompatibel dengan WhatsApp
+  const transformed = new URL('/.netlify/images', origin);
+  transformed.searchParams.set('url', source.href);
+  transformed.searchParams.set('w', '1200');
+  transformed.searchParams.set('h', '630');
+  transformed.searchParams.set('fit', 'cover');
+  transformed.searchParams.set('fm', 'jpg');
+  transformed.searchParams.set('q', '85');
+  return transformed.href;
 }
 
 const COUPLE_STOPWORDS = /photo|video|akad|resepsi|bapak|ibu|putra|putri|wedding|\bby\b/i;
@@ -194,10 +233,11 @@ function withMetadata(html: string, requestUrl: URL, page: Invitation, image: st
     `<meta name="description" content="${escapeHtml(description)}">`,
   ];
   if (image) {
-    // Gunakan URL asli langsung karena Netlify Image CDN mengembalikan 402 saat kuota habis.
     tags.push(
       `<meta property="og:image" content="${escapeHtml(image)}">`,
       `<meta property="og:image:alt" content="${escapeHtml(couple)}">`,
+      '<meta property="og:image:width" content="1200">',
+      '<meta property="og:image:height" content="630">',
       `<meta name="twitter:image" content="${escapeHtml(image)}">`,
     );
   }
@@ -237,8 +277,9 @@ export default async function invitationPreview(request: Request, context: { nex
     if (!page) return response;
 
     const image = await publicPhoto(page, apiUrl, apiKey, requestUrl.origin);
+    const shareImage = image ? shareImageUrl(image, requestUrl.origin) : null;
 
-    const html = withMetadata(await response.text(), requestUrl, page, image);
+    const html = withMetadata(await response.text(), requestUrl, page, shareImage);
     const headers = new Headers(response.headers);
     headers.set('cache-control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
     return new Response(html, { status: response.status, statusText: response.statusText, headers });
