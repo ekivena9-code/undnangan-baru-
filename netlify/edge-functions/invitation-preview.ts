@@ -2,7 +2,9 @@ type Invitation = {
   slug?: string;
   label?: string;
   title?: string;
+  description?: string | null;
   image_overrides?: Record<string, string>;
+  text_overrides?: Record<string, string>;
   content_html?: string | null;
   extra_html?: string | null;
   thumb?: string;
@@ -133,26 +135,74 @@ function shareImageUrl(image: string, origin: string): string {
   return transformed.href;
 }
 
-function withMetadata(html: string, requestUrl: URL, page: Invitation, image: string): string {
-  const couple = page.label?.trim() || page.title?.trim() || 'Undangan Pernikahan';
+const COUPLE_STOPWORDS = /photo|video|akad|resepsi|bapak|ibu|putra|putri|wedding|\bby\b/i;
+const COUPLE_PATTERN = /^[\p{L} .''-]{2,30}\s+&\s+[\p{L} .''-]{2,30}$/u;
+
+function truncate(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${cut.slice(0, lastSpace > 0 ? lastSpace : max).trimEnd()}…`;
+}
+
+/**
+ * Nama kedua mempelai untuk og:title. Label undangan dipakai bila sudah
+ * berbentuk "A & B"; kalau tidak (mis. label "Puput"), dicari dari
+ * text_overrides — nilai yang paling sering muncul dan berbentuk pasangan nama.
+ */
+function coupleName(page: Invitation): string {
+  const direct = page.label?.trim() || page.title?.trim() || '';
+  if (direct.length <= 60 && /&|\bdan\b/i.test(direct)) return direct;
+
+  const votes = new Map<string, number>();
+  for (const value of Object.values(page.text_overrides || {})) {
+    const candidate = String(value ?? '').trim();
+    if (!COUPLE_PATTERN.test(candidate) || COUPLE_STOPWORDS.test(candidate)) continue;
+    votes.set(candidate, (votes.get(candidate) || 0) + 1);
+  }
+  let best = '';
+  let bestVotes = 0;
+  for (const [candidate, count] of votes) {
+    if (count > bestVotes) {
+      best = candidate;
+      bestVotes = count;
+    }
+  }
+  return best || direct || 'Undangan Pernikahan';
+}
+
+function withMetadata(html: string, requestUrl: URL, page: Invitation, image: string | null): string {
+  const couple = coupleName(page);
   const title = `Undangan Pernikahan ${couple}`;
-  const description = `Undangan pernikahan ${couple}. Kami mengundang Anda untuk hadir dan memberikan doa restu.`;
+  const description = truncate(
+    page.description?.trim() ||
+      `Undangan pernikahan ${couple}. Kami mengundang Anda untuk hadir dan memberikan doa restu.`,
+    200,
+  );
   const tags = [
-    `<meta property="og:title" content="${escapeHtml(title)}">`,
+    `<meta property="og:title" content="${escapeHtml(couple)}">`,
     `<meta property="og:description" content="${escapeHtml(description)}">`,
-    `<meta property="og:image" content="${escapeHtml(image)}">`,
     `<meta property="og:url" content="${escapeHtml(requestUrl.href)}">`,
     '<meta property="og:type" content="website">',
-    '<meta property="og:image:width" content="1200">',
-    '<meta property="og:image:height" content="630">',
-    '<meta name="twitter:card" content="summary_large_image">',
-    `<meta name="twitter:image" content="${escapeHtml(image)}">`,
+    `<meta name="twitter:title" content="${escapeHtml(couple)}">`,
+    `<meta name="twitter:description" content="${escapeHtml(description)}">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="description" content="${escapeHtml(description)}">`,
-  ].join('\n    ');
+  ];
+  if (image) {
+    tags.push(
+      `<meta property="og:image" content="${escapeHtml(image)}">`,
+      `<meta property="og:image:alt" content="${escapeHtml(couple)}">`,
+      '<meta property="og:image:width" content="1200">',
+      '<meta property="og:image:height" content="630">',
+      `<meta name="twitter:image" content="${escapeHtml(image)}">`,
+    );
+  }
+  const head = tags.join('\n    ');
   const withTitle = /<title\b[^>]*>[\s\S]*?<\/title>/i.test(html)
     ? html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`)
-    : html.replace(/<head\b[^>]*>/i, (head) => `${head}\n    <title>${escapeHtml(title)}</title>`);
-  return withTitle.replace(/<\/head>/i, `    ${tags}\n  </head>`);
+    : html.replace(/<head\b[^>]*>/i, (match) => `${match}\n    <title>${escapeHtml(title)}</title>`);
+  return withTitle.replace(/<\/head>/i, `    ${head}\n  </head>`);
 }
 
 export const config = { path: '/u/*' };
@@ -171,7 +221,10 @@ export default async function invitationPreview(request: Request, context: { nex
     const pageUrl = new URL(`${apiUrl}/rest/v1/pages`);
     pageUrl.searchParams.set('slug', `eq.${slug}`);
     pageUrl.searchParams.set('status', 'eq.published');
-    pageUrl.searchParams.set('select', 'slug,label,title,image_overrides,content_html,extra_html,thumb');
+    pageUrl.searchParams.set(
+      'select',
+      'slug,label,title,description,image_overrides,text_overrides,content_html,extra_html,thumb',
+    );
     pageUrl.searchParams.set('limit', '1');
     const pageResponse = await fetch(pageUrl, {
       headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` },
@@ -181,9 +234,9 @@ export default async function invitationPreview(request: Request, context: { nex
     if (!page) return response;
 
     const image = await publicPhoto(page, apiUrl, apiKey, requestUrl.origin);
-    if (!image) return response;
+    const shareImage = image ? shareImageUrl(image, requestUrl.origin) : null;
 
-    const html = withMetadata(await response.text(), requestUrl, page, shareImageUrl(image, requestUrl.origin));
+    const html = withMetadata(await response.text(), requestUrl, page, shareImage);
     const headers = new Headers(response.headers);
     headers.set('cache-control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
     return new Response(html, { status: response.status, statusText: response.statusText, headers });
