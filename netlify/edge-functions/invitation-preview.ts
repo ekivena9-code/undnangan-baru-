@@ -136,12 +136,7 @@ async function publicPhoto(page: Invitation, apiUrl: string, apiKey: string, ori
 
 function shareImageUrl(image: string, origin: string): string {
   const source = new URL(image);
-  if (
-    !/^[a-z0-9-]+\.supabase\.co$/i.test(source.hostname) ||
-    !source.pathname.startsWith('/storage/v1/object/public/assets/')
-  ) {
-    return image;
-  }
+  // Force JPG format via Netlify Image CDN for WhatsApp compatibility
   const transformed = new URL('/.netlify/images', origin);
   transformed.searchParams.set('url', source.href);
   transformed.searchParams.set('w', '1200');
@@ -253,8 +248,9 @@ export default async function invitationPreview(request: Request, context: { nex
     if (!page) return response;
 
     const image = await publicPhoto(page, apiUrl, apiKey, requestUrl.origin);
+    if (!image) return response;
 
-    const html = withMetadata(await response.text(), requestUrl, page, image);
+    const html = withMetadata(await response.text(), requestUrl, page, shareImageUrl(image, requestUrl.origin));
     const headers = new Headers(response.headers);
     headers.set('cache-control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
     return new Response(html, { status: response.status, statusText: response.statusText, headers });
