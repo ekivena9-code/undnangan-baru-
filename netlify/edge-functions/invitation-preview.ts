@@ -190,6 +190,8 @@ function withMetadata(html: string, requestUrl: URL, page: Invitation, image: st
     `<meta name="description" content="${escapeHtml(description)}">`,
   ];
   if (image) {
+    // WhatsApp crawler mengikuti redirect tapi Netlify Image CDN kadang
+    // masalah. Pakai URL asli supabase langsung.
     tags.push(
       `<meta property="og:image" content="${escapeHtml(image)}">`,
       `<meta property="og:image:alt" content="${escapeHtml(couple)}">`,
@@ -234,9 +236,8 @@ export default async function invitationPreview(request: Request, context: { nex
     if (!page) return response;
 
     const image = await publicPhoto(page, apiUrl, apiKey, requestUrl.origin);
-    const shareImage = image ? shareImageUrl(image, requestUrl.origin) : null;
 
-    const html = withMetadata(await response.text(), requestUrl, page, shareImage);
+    const html = withMetadata(await response.text(), requestUrl, page, image);
     const headers = new Headers(response.headers);
     headers.set('cache-control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
     return new Response(html, { status: response.status, statusText: response.statusText, headers });
