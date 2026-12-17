@@ -83,17 +83,15 @@ async function publicPhoto(page: Invitation, apiUrl: string, apiKey: string, ori
   const overrides = Object.entries(page.image_overrides || {}).filter(
     ([source, target]) => typeof target === 'string' && !isBrandAsset(`${source} ${target}`),
   );
-  const preferred = overrides.sort(([sourceA], [sourceB]) => {
-    const score = (source: string) => {
-      const normalized = source.replace(/\\/g, '/').toLowerCase();
-      if (/(?:background|landscape|frame|ornament|pattern)/.test(normalized)) return 0;
-      if (/(?:couple|pengantin|mempelai|hero)/.test(normalized)) return 4;
-      if (/(?:^|\/)utary\.jpg$/.test(normalized)) return 3;
-      if (/(?:^|\/)cover[^/]*\.(?:jpe?g|png|webp)$/.test(normalized)) return 2;
-      return 1;
-    };
-    return score(sourceB) - score(sourceA);
-  });
+  const scoreSource = (source: string) => {
+    const normalized = source.replace(/\\/g, '/').toLowerCase();
+    if (/(?:background|landscape|frame|ornament|pattern)/.test(normalized)) return 0;
+    if (/(?:couple|pengantin|mempelai|hero)/.test(normalized)) return 4;
+    if (/(?:^|\/)utary\.jpg$/.test(normalized)) return 3;
+    if (/(?:^|\/)cover[^/]*\.(?:jpe?g|png|webp)$/.test(normalized)) return 2;
+    return 1;
+  };
+  const preferred = overrides.sort(([sourceA], [sourceB]) => scoreSource(sourceB) - scoreSource(sourceA));
   const mediaIds = [...new Set(preferred.map(([, target]) => {
     const match = target.match(/^media:(\d+)$/);
     return match ? Number(match[1]) : null;
@@ -115,16 +113,21 @@ async function publicPhoto(page: Invitation, apiUrl: string, apiKey: string, ori
   }
 
   const assetBase = env('VITE_ASSET_BASE');
+  const resolvedOverrides = preferred
+    .map(([source, target]) => ({
+      sourceScore: scoreSource(source),
+      url: target.startsWith('media:') ? mediaById.get(Number(target.slice('media:'.length))) || '' : target,
+    }))
+    .sort((a, b) => b.sourceScore - a.sourceScore || imageScore(b.url) - imageScore(a.url))
+    .map((item) => item.url);
+  const htmlImages = htmlImageUrls(`${page.content_html || ''}\n${page.extra_html || ''}`)
+    .filter((url) => !isBrandAsset(url))
+    .sort((a, b) => imageScore(b) - imageScore(a));
   const candidates = [
-    ...preferred.map(([, target]) => target.startsWith('media:')
-      ? mediaById.get(Number(target.slice('media:'.length))) || ''
-      : target),
-    ...htmlImageUrls(`${page.content_html || ''}\n${page.extra_html || ''}`).filter((url) => !isBrandAsset(url)),
+    ...resolvedOverrides,
+    ...htmlImages,
     page.thumb || '',
   ];
-
-  // Prioritikan file JPG/JPEG untuk WhatsApp
-  candidates.sort((a, b) => imageScore(b) - imageScore(a));
 
   for (const candidate of candidates) {
     if (isBrandAsset(candidate) || !isImageAsset(candidate)) continue;
@@ -132,19 +135,6 @@ async function publicPhoto(page: Invitation, apiUrl: string, apiKey: string, ori
     if (resolved) return resolved;
   }
   return null;
-}
-
-function shareImageUrl(image: string, origin: string): string {
-  const source = new URL(image);
-  // Force JPG format via Netlify Image CDN for WhatsApp compatibility
-  const transformed = new URL('/.netlify/images', origin);
-  transformed.searchParams.set('url', source.href);
-  transformed.searchParams.set('w', '1200');
-  transformed.searchParams.set('h', '630');
-  transformed.searchParams.set('fit', 'cover');
-  transformed.searchParams.set('fm', 'jpg');
-  transformed.searchParams.set('q', '85');
-  return transformed.href;
 }
 
 const COUPLE_STOPWORDS = /photo|video|akad|resepsi|bapak|ibu|putra|putri|wedding|\bby\b/i;
@@ -185,30 +175,29 @@ function coupleName(page: Invitation): string {
 
 function withMetadata(html: string, requestUrl: URL, page: Invitation, image: string | null): string {
   const couple = coupleName(page);
-  const title = `Undangan Pernikahan ${couple}`;
+  const title = /^undangan\b/i.test(couple) ? couple : `Undangan Pernikahan ${couple}`;
+  const rawDescription = page.description?.trim() || '';
+  const customDescription = rawDescription && !/^preview\s+tema\b/i.test(rawDescription) ? rawDescription : '';
   const description = truncate(
-    page.description?.trim() ||
+    customDescription ||
       `Undangan pernikahan ${couple}. Kami mengundang Anda untuk hadir dan memberikan doa restu.`,
     200,
   );
   const tags = [
-    `<meta property="og:title" content="${escapeHtml(couple)}">`,
+    `<meta property="og:title" content="${escapeHtml(title)}">`,
     `<meta property="og:description" content="${escapeHtml(description)}">`,
     `<meta property="og:url" content="${escapeHtml(requestUrl.href)}">`,
     '<meta property="og:type" content="website">',
-    `<meta name="twitter:title" content="${escapeHtml(couple)}">`,
+    `<meta name="twitter:title" content="${escapeHtml(title)}">`,
     `<meta name="twitter:description" content="${escapeHtml(description)}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="description" content="${escapeHtml(description)}">`,
   ];
   if (image) {
-    // WhatsApp crawler mengikuti redirect tapi Netlify Image CDN kadang
-    // masalah. Pakai URL asli supabase langsung.
+    // Gunakan URL asli langsung karena Netlify Image CDN mengembalikan 402 saat kuota habis.
     tags.push(
       `<meta property="og:image" content="${escapeHtml(image)}">`,
       `<meta property="og:image:alt" content="${escapeHtml(couple)}">`,
-      '<meta property="og:image:width" content="1200">',
-      '<meta property="og:image:height" content="630">',
       `<meta name="twitter:image" content="${escapeHtml(image)}">`,
     );
   }
@@ -248,9 +237,8 @@ export default async function invitationPreview(request: Request, context: { nex
     if (!page) return response;
 
     const image = await publicPhoto(page, apiUrl, apiKey, requestUrl.origin);
-    if (!image) return response;
 
-    const html = withMetadata(await response.text(), requestUrl, page, shareImageUrl(image, requestUrl.origin));
+    const html = withMetadata(await response.text(), requestUrl, page, image);
     const headers = new Headers(response.headers);
     headers.set('cache-control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=3600');
     return new Response(html, { status: response.status, statusText: response.statusText, headers });

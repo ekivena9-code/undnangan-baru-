@@ -21,6 +21,7 @@ globalThis.fetch = async (input) => {
     const pages = {
       'puja-didi': {
         label: 'PUJA & DIDI',
+        description: 'Preview Tema Premium Undangan Website Terbaru dengan nuansa Putih',
         image_overrides: {
           'Utary-Cover-Background-Landscape-2500.webp': `${storageBase}/wrong-cover.jpg`,
           'invite-video.mp4': `${storageBase}/invite-video.mp4`,
@@ -63,25 +64,20 @@ try {
   const mayaImage = imageUrl(maya);
 
   for (const image of [pujaImage, mayaImage]) {
-    assert.equal(image.pathname, '/.netlify/images');
-    assert.equal(image.searchParams.get('w'), '1200');
-    assert.equal(image.searchParams.get('h'), '630');
-    assert.equal(image.searchParams.get('fit'), 'cover');
-    assert.equal(image.searchParams.get('fm'), 'jpg');
+    assert.equal(image.origin, 'https://abc123.supabase.co');
   }
-  assert.equal(pujaImage.searchParams.get('url'), `${storageBase}/puja-didi.webp`);
-  assert.equal(mayaImage.searchParams.get('url'), `${storageBase}/maya-rizal.webp`);
-  assert.match(puja, /Undangan Pernikahan PUJA &amp; DIDI/);
-  assert.match(maya, /Undangan Pernikahan MAYA &amp; RIZAL/);
-  assert.match(puja, /property="og:description"/);
+  assert.equal(pujaImage.href, `${storageBase}/puja-didi.webp`);
+  assert.equal(mayaImage.href, `${storageBase}/maya-rizal.webp`);
+  assert.match(puja, /property="og:title" content="Undangan Pernikahan PUJA &amp; DIDI"/);
+  assert.match(maya, /property="og:title" content="Undangan Pernikahan MAYA &amp; RIZAL"/);
+  assert.match(puja, /property="og:description" content="Undangan pernikahan PUJA &amp; DIDI\./);
+  assert.doesNotMatch(puja, /Preview Tema Premium/);
   assert.match(puja, /property="og:type" content="website"/);
-  assert.match(puja, /property="og:image:width" content="1200"/);
-  assert.match(puja, /property="og:image:height" content="630"/);
   assert.match(puja, /name="twitter:card" content="summary_large_image"/);
   assert.match(puja, /name="twitter:image"/);
   assert.match(puja, /og:url" content="https:\/\/invite.example\/u\/puja-didi\?to=nopianhdai"/);
   assert.match(puja, /<div id="root"><\/div>/);
-  console.log('PASS invitation-specific previews, media reference, 1200x630 JPG, metadata, and guest query');
+  console.log('PASS invitation-specific previews, direct image URL, metadata, and guest query');
 } finally {
   globalThis.fetch = originalFetch;
   if (originalNetlify === undefined) delete globalThis.Netlify;
