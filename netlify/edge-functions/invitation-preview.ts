@@ -40,6 +40,20 @@ function isImageAsset(value: string): boolean {
   return /\.(?:jpe?g|png|webp|gif|avif)(?:[?#].*)?$/i.test(value.trim());
 }
 
+function imageExtension(value: string): string {
+  const match = value.match(/\.([^.?#]+)(?:[?#]|$)/);
+  return match ? match[1].toLowerCase() : '';
+}
+
+// Prefer JPG/JPEG for WhatsApp compatibility, then other formats
+function imageScore(url: string): number {
+  const ext = imageExtension(url);
+  if (ext === 'jpg' || ext === 'jpeg') return 10;
+  if (ext === 'png') return 5;
+  if (ext === 'webp') return 1;
+  return 0;
+}
+
 function absoluteImageUrl(value: string, origin: string, assetBase: string): string | null {
   const raw = value.trim();
   if (!raw || raw === '__hidden__' || raw.startsWith('media:')) return null;
@@ -108,6 +122,9 @@ async function publicPhoto(page: Invitation, apiUrl: string, apiKey: string, ori
     ...htmlImageUrls(`${page.content_html || ''}\n${page.extra_html || ''}`).filter((url) => !isBrandAsset(url)),
     page.thumb || '',
   ];
+
+  // Prioritikan file JPG/JPEG untuk WhatsApp
+  candidates.sort((a, b) => imageScore(b) - imageScore(a));
 
   for (const candidate of candidates) {
     if (isBrandAsset(candidate) || !isImageAsset(candidate)) continue;
